@@ -25,8 +25,9 @@ export function TopBar({ table, round, phase, onOpenRules }: TopBarProps) {
         </span>
         <h1 className="bc-topBarTitle">Baccarat {table.roomCode}</h1>
         <span className="bc-topBarMeta">
-          Bàn {table.index} · {table.city} · Ván #{round} · {PHASE_TEXT[phase]} · Bộ bài 6 bộ · Hạn mức 10K –{' '}
-          {formatMoney(table.maxBet)}
+          Bàn {table.index} · {table.city} · Ván #{round} · {PHASE_TEXT[phase]} ·{' '}
+          <span className="bc-topBarMetaExtra">Bộ bài 6 bộ · </span>
+          Hạn mức 10K – {formatMoney(table.maxBet)}
         </span>
       </div>
       <div className="bc-topBarRight">

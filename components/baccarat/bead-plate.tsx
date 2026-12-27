@@ -31,9 +31,6 @@ export function BeadPlate({ history, round }: { history: HistoryEntry[]; round: 
       </header>
 
       <ol className="bc-beadGrid" aria-label={`${visible.length} ván gần nhất, cũ nhất ở trên cùng`}>
-        {Array.from({ length: blanks }).map((_, index) => (
-          <li key={`blank-${index}`} className="bc-beadEmpty" aria-hidden="true" />
-        ))}
         {visible.map((entry, index) => {
           const isLatest = index === visible.length - 1
           const summary = `Ván ${entry.round}: ${WINNER_LABEL[entry.winner]} ${entry.playerTotal}–${entry.bankerTotal}`
@@ -46,6 +43,9 @@ export function BeadPlate({ history, round }: { history: HistoryEntry[]; round: 
             </li>
           )
         })}
+        {Array.from({ length: blanks }).map((_, index) => (
+          <li key={`blank-${index}`} className="bc-beadEmpty" aria-hidden="true" />
+        ))}
       </ol>
     </section>
   )

@@ -107,7 +107,7 @@ export function BetSlipPanel({ slips, chip, canBet, tableIndex, onQuickBet, onTo
       <header className="bc-panelHead">
         <span className="bc-panelTitle">RoadBet</span>
         <span className="bc-counter">{slips.length}</span>
-        <span className="bc-panelSub">Phiếu nhanh · Bàn {tableIndex}</span>
+        <span className="bc-panelSub">Bàn {tableIndex}</span>
         <span className="bc-spacer" />
         <button
           type="button"

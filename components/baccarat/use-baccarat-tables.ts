@@ -438,7 +438,9 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         ...active,
         slips: active.slips.map((item) => (item.id === slip.id ? { ...item, side: action.side } : item)),
       }
-      return applyBeat(state, placeBet(switched, action.side, slip.id))
+      const beat = placeBet(switched, action.side, slip.id)
+      if (beat.table === switched) return applyBeat(state, { table: active, notice: beat.notice })
+      return applyBeat(state, beat)
     }
 
     case 'UNDO_BET':

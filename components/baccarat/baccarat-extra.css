@@ -461,6 +461,11 @@
 
   .bc-topBarMeta {
     display: inline;
+    font-size: 11px;
+  }
+
+  .bc-topBarMetaExtra {
+    display: none;
   }
 
   .bc-tray {

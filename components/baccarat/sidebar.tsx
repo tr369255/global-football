@@ -72,16 +72,17 @@ export function Sidebar({ balance, tableIndex, tableCity, onToast }: SidebarProp
       </div>
 
       <div className="bc-balance">
-        <span className="bc-balanceLabel">Số dư · Bàn {tableIndex}</span>
-        <strong className="bc-balanceValue">{formatMoney(balance)}</strong>
         <button
           type="button"
-          className="bc-refreshButton"
-          aria-label={`Đồng bộ số dư bàn ${tableIndex}`}
+          className="bc-balanceSync"
+          aria-label={`Đồng bộ số dư bàn ${tableIndex}: ${formatMoney(balance)} đồng`}
+          title="Bấm để đồng bộ số dư"
           onClick={refreshBalance}
         >
-          <RefreshCw size={12} className={refreshing ? 'bc-spinning' : undefined} aria-hidden="true" />
+          <RefreshCw size={11} className={refreshing ? 'bc-spinning' : undefined} aria-hidden="true" />
+          <span className="bc-balanceLabel">Số dư · Bàn {tableIndex}</span>
         </button>
+        <strong className="bc-balanceValue">{formatMoney(balance)}</strong>
       </div>
 
       <nav className="bc-nav" aria-label="Sảnh game">
