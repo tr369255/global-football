@@ -6,6 +6,7 @@ const ITEMS = [
   { href: "/admin", label: "Tổng quan", icon: "🏠", perm: "dashboard" },
   { href: "/admin/game", label: "Kèo & Dự đoán", icon: "🎯", perm: "dashboard" },
   { href: "/admin/members", label: "Thành viên", icon: "👥", perm: "members" },
+  { href: "/admin/members?tab=points", label: "Cộng / Trừ điểm", icon: "💰", perm: "members" },
   { href: "/admin/roles", label: "Vai trò & quyền", icon: "🛡", perm: "dashboard" },
 ];
 const SITE = [
