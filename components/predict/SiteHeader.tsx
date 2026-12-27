@@ -17,6 +17,7 @@ export const MENU = [
   { href: "/predictions", label: "Dự đoán" },
   { href: "/news", label: "Tin tức" },
   { href: "/bongda", label: "Livescore" },
+  { href: "/wallet", label: "Ví của tôi" },
 ];
 
 export default function SiteHeader() {

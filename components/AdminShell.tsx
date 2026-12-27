@@ -10,6 +10,7 @@ const ITEMS = [
   { href: "/admin/points", label: "Cộng / Trừ điểm", icon: "💰", perm: "members" },
   { href: "/admin/transactions", label: "Lịch sử giao dịch", icon: "🧾", perm: "members" },
   { href: "/admin/bets", label: "Lịch sử đặt cược", icon: "🎟", perm: "members" },
+  { href: "/admin/wallet", label: "GLOBAL WALLET", icon: "👛", perm: "wallet" },
   { href: "/admin/roles", label: "Vai trò & quyền", icon: "🛡", perm: "dashboard" },
   { href: "/admin/system", label: "Hệ thống", icon: "🌐", perm: "dashboard" },
 ];

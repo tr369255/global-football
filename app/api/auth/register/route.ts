@@ -38,6 +38,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Tên dành riêng cho Super Admin hệ thống: không cho đăng ký mới (mọi kiểu chữ hoa/thường).
+    if (/^global$/i.test(username)) {
+      return NextResponse.json(
+        { message: "Tên đăng nhập này không được phép sử dụng." },
+        { status: 400 }
+      );
+    }
+
     if (!/^\+?[0-9\s-]{8,20}$/.test(phone)) {
       return NextResponse.json(
         { message: "Số điện thoại không hợp lệ." },
