@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
 import bcrypt from "bcryptjs";
+import { ensureUsersTable } from "@/lib/db";
 
 export async function POST(request: NextRequest) {
   try {
@@ -55,6 +56,7 @@ export async function POST(request: NextRequest) {
     }
 
     const sql = neon(process.env.DATABASE_URL);
+    await ensureUsersTable(sql);
     const passwordHash = await bcrypt.hash(password, 12);
 
     const users = await sql`

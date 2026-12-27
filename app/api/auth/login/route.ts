@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
 import bcrypt from "bcryptjs";
+import { ensureUsersTable } from "@/lib/db";
 import { createHmac } from "crypto";
 
 export async function POST(request: NextRequest) {
@@ -35,6 +36,7 @@ export async function POST(request: NextRequest) {
     }
 
     const sql = neon(databaseUrl);
+    await ensureUsersTable(sql);
 
     const users = await sql`
       SELECT id, full_name, username, password_hash
