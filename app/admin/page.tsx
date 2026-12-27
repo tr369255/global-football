@@ -27,7 +27,7 @@ const LEVEL = {
 
 export default async function AdminDashboard() {
   const session = await getCurrentSession();
-  if (!session) redirect("/login");
+  if (!session) redirect("/login?next=/admin");
   if (!session.staffRole) redirect("/");
 
   const d = await loadDashboard();

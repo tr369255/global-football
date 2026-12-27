@@ -6,7 +6,7 @@ export const instant = false;
 
 export default async function AdminGamePage() {
   const session = await getCurrentSession();
-  if (!session) redirect("/login");
+  if (!session) redirect("/login?next=/admin");
   if (!session.staffRole) redirect("/");
   return <PredictAdmin />;
 }

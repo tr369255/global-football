@@ -39,7 +39,8 @@ export default function LoginPage() {
 
       setMessage("Đăng nhập thành công!");
 
-      const target = data.user?.role === "admin" ? "/admin" : "/";
+      const next = new URLSearchParams(window.location.search).get("next");
+      const target = next === "/admin" && data.user?.role === "admin" ? "/admin" : "/";
       setTimeout(() => {
         router.push(target);
         router.refresh();

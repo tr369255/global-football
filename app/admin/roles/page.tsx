@@ -7,7 +7,7 @@ export const instant = false;
 
 export default async function RolesPage() {
   const session = await getCurrentSession();
-  if (!session) redirect("/login");
+  if (!session) redirect("/login?next=/admin");
   if (!session.staffRole) redirect("/");
   const perms = Object.keys(PERMISSION_LABELS);
   return (
