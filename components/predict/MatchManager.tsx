@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Plus, RotateCcw, Save, Trash2 } from "lucide-react";
 import { usePredict } from "./PredictProvider";
 import LeagueSidebar, { filterMatches, type LeagueFilterState } from "./LeagueSidebar";
-import { CALENDAR_DAYS, defaultLine, leagueKeyFromName, type LeagueInfo, type PMatch } from "@/lib/predict-data";
+import { defaultLine, matchDay, vnIso, leagueKeyFromName, type LeagueInfo, type PMatch } from "@/lib/predict-data";
 
 const inputCls = "rounded-md border border-[#1E293B] bg-[#0B111E] px-2 py-1.5 text-sm tabular-nums text-white outline-none focus:border-[#00C853]";
 const STATUS_LABEL: Record<PMatch["status"], string> = { live: "Đang đá", upcoming: "Sắp đá", finished: "Kết thúc" };
@@ -67,10 +67,8 @@ function MatchEditor({ m }: { m: PMatch }) {
         {v.status === "live" && <NumField label="Phút" value={v.minute} step={1} w="w-14" onChange={(n) => set({ minute: Math.max(0, Math.round(n)) })} />}
         {v.status === "upcoming" && (
           <>
-            <label className="flex flex-col gap-1 text-[10px] font-bold uppercase text-slate-500">Ngày
-              <select value={v.day ?? 0} onChange={(e) => set({ day: Number(e.target.value) })} className={`${inputCls} py-1 text-xs`}>
-                {CALENDAR_DAYS.map((d) => <option key={d.day} value={d.day}>{d.label} {d.date}</option>)}
-              </select>
+            <label className="flex flex-col gap-1 text-[10px] font-bold uppercase text-slate-500">Ngày đá
+              <input type="date" min={vnIso(0)} value={v.date ?? vnIso(matchDay(v))} onChange={(e) => e.target.value && set({ date: e.target.value, day: Math.max(0, matchDay({ date: e.target.value })) })} className={`${inputCls} py-1 text-xs`} />
             </label>
             <label className="flex flex-col gap-1 text-[10px] font-bold uppercase text-slate-500">Giờ<input type="time" value={v.kickoff ?? ""} onChange={(e) => set({ kickoff: e.target.value })} className={`${inputCls} py-1 text-xs`} /></label>
           </>
@@ -112,7 +110,7 @@ function MatchEditor({ m }: { m: PMatch }) {
 
 function AddMatchForm({ onDone }: { onDone: () => void }) {
   const { saveMatch, leagues } = usePredict();
-  const [f, setF] = useState({ league: "", home: "", away: "", status: "upcoming" as PMatch["status"], day: 0, kickoff: "19:00", minute: 1, s1: 0, s2: 0, h: 2.1, d: 3.3, a: 3.2, ol: 2.5 });
+  const [f, setF] = useState({ league: "", home: "", away: "", status: "upcoming" as PMatch["status"], date: vnIso(0), kickoff: "19:00", minute: 1, s1: 0, s2: 0, h: 2.1, d: 3.3, a: 3.2, ol: 2.5 });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (p: Partial<typeof f>) => { setF({ ...f, ...p }); setErr(null); };
@@ -128,7 +126,8 @@ function AddMatchForm({ onDone }: { onDone: () => void }) {
       homeShort: short(f.home), awayShort: short(f.away), homeLogo: short(f.home), awayLogo: short(f.away),
       status: f.status,
       minute: f.status === "live" ? f.minute : undefined,
-      day: f.status === "upcoming" ? f.day : undefined,
+      day: f.status === "upcoming" ? Math.max(0, matchDay({ date: f.date })) : undefined,
+      date: f.status === "upcoming" ? f.date : undefined,
       kickoff: f.status === "upcoming" ? f.kickoff : undefined,
       score: f.status === "upcoming" ? [0, 0] : [f.s1, f.s2],
       corners: [0, 0], yellow: [0, 0],
@@ -160,8 +159,8 @@ function AddMatchForm({ onDone }: { onDone: () => void }) {
         </label>
         {f.status === "upcoming" && (
           <>
-            <label className="flex flex-col gap-1 text-[10px] font-bold uppercase text-slate-500">Ngày
-              <select value={f.day} onChange={(e) => set({ day: Number(e.target.value) })} className={inputCls}>{CALENDAR_DAYS.map((d) => <option key={d.day} value={d.day}>{d.label} {d.date}</option>)}</select>
+            <label className="flex flex-col gap-1 text-[10px] font-bold uppercase text-slate-500">Ngày đá (chọn ngày bất kỳ)
+              <input type="date" min={vnIso(0)} value={f.date} onChange={(e) => e.target.value && set({ date: e.target.value })} className={inputCls} />
             </label>
             <label className="flex flex-col gap-1 text-[10px] font-bold uppercase text-slate-500">Giờ<input type="time" value={f.kickoff} onChange={(e) => set({ kickoff: e.target.value })} className={inputCls} /></label>
           </>

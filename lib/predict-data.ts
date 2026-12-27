@@ -18,7 +18,8 @@ export type PMatch = {
   status: "live" | "upcoming" | "finished";
   minute?: number;
   kickoff?: string; // "23:30" giờ Việt Nam
-  day?: number; // 0 = hôm nay, 1 = ngày mai...
+  day?: number; // 0 = hôm nay, 1 = ngày mai... (dữ liệu mẫu)
+  date?: string; // "YYYY-MM-DD" ngày đá theo giờ Việt Nam (Admin chọn, không giới hạn số ngày)
   score: [number, number];
   corners: [number, number];
   yellow: [number, number];
@@ -219,10 +220,23 @@ function vnDate(offset: number) {
   return { dd: d.getUTCDate(), mm: d.getUTCMonth() + 1, wd: d.getUTCDay() };
 }
 const WD = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
-export const CALENDAR_DAYS = [0, 1, 2, 3].map((day) => {
+/** Nhãn cho một ngày bất kỳ tính từ hôm nay (0 = hôm nay). */
+export function dayInfo(day: number) {
   const { dd, mm, wd } = vnDate(day);
-  return { day, label: day === 0 ? "Hôm nay" : day === 1 ? "Ngày mai" : WD[wd], date: `${String(dd).padStart(2, "0")}/${String(mm).padStart(2, "0")}` };
-});
+  return { day, label: day === 0 ? "Hôm nay" : day === 1 ? "Ngày mai" : day === -1 ? "Hôm qua" : WD[wd], date: `${String(dd).padStart(2, "0")}/${String(mm).padStart(2, "0")}` };
+}
+/** Lịch 7 ngày tới cho thanh chọn ngày. */
+export const CALENDAR_DAYS = [0, 1, 2, 3, 4, 5, 6].map(dayInfo);
+
+/** Ngày hôm nay (giờ Việt Nam) dạng YYYY-MM-DD, cộng thêm offset ngày. */
+export function vnIso(offset = 0) {
+  return new Date(Date.now() + 7 * 3600_000 + offset * 86400_000).toISOString().slice(0, 10);
+}
+/** Số ngày từ hôm nay đến trận: ưu tiên ngày cố định Admin chọn, nếu không dùng day của dữ liệu mẫu. */
+export function matchDay(m: Pick<PMatch, "date" | "day">): number {
+  if (m.date && /^\d{4}-\d{2}-\d{2}$/.test(m.date)) return Math.round((Date.parse(m.date) - Date.parse(vnIso(0))) / 86400_000);
+  return m.day ?? 0;
+}
 
 export const fmt = (n: number) => n.toLocaleString("vi-VN");
 export const odd = (n: number) => n.toFixed(2);

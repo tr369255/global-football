@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ChevronDown, ListFilter, Search, X } from "lucide-react";
-import { LEAGUE_GROUPS, type LeagueInfo, type PMatch } from "@/lib/predict-data";
+import { LEAGUE_GROUPS, matchDay, type LeagueInfo, type PMatch } from "@/lib/predict-data";
 import { useUiPrefs } from "@/components/UiPrefs";
 
 export type StatusFilter = "all" | "live" | "upcoming" | "finished";
@@ -24,7 +24,7 @@ export function filterMatches(matches: PMatch[], f: LeagueFilterState) {
     .filter((m) => !q || `${m.home} ${m.away} ${m.league}`.toLowerCase().includes(q))
     .sort((a, b) => {
       const rank = { live: 0, upcoming: 1, finished: 2 } as const;
-      return rank[a.status] - rank[b.status] || (a.day ?? 0) - (b.day ?? 0) || (a.kickoff ?? "").localeCompare(b.kickoff ?? "");
+      return rank[a.status] - rank[b.status] || matchDay(a) - matchDay(b) || (a.kickoff ?? "").localeCompare(b.kickoff ?? "");
     });
 }
 

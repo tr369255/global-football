@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronDown, Lock } from "lucide-react";
 import Crest from "@/components/Crest";
 import { usePredict } from "@/components/predict/PredictProvider";
-import { CALENDAR_DAYS, extraMarkets, odd, type PMatch } from "@/lib/predict-data";
+import { dayInfo, matchDay, extraMarkets, odd, type PMatch } from "@/lib/predict-data";
 
 const sgn = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
@@ -28,7 +28,7 @@ function Odd({ m, market, pick, label, value, disabled }: { m: PMatch; market: s
 export default function HomeMatchCard({ m }: { m: PMatch }) {
   const [open, setOpen] = useState(false);
   const lock = !!m.locked || m.status === "finished";
-  const day = CALENDAR_DAYS.find((d) => d.day === m.day);
+  const day = dayInfo(matchDay(m));
   const row = (title: string, children: React.ReactNode) => (
     <div className="grid grid-cols-[76px_1fr] items-center gap-2"><span className="text-xs font-semibold text-slate-400">{title}</span><div className="flex gap-1.5">{children}</div></div>
   );
@@ -37,7 +37,7 @@ export default function HomeMatchCard({ m }: { m: PMatch }) {
       <div className="flex items-center justify-between text-[11px] font-bold">
         <span className="truncate tracking-wider text-slate-400">{m.league}</span>
         {m.status === "live" && <span className="flex items-center gap-1 rounded-md bg-[#EF4444]/15 px-2 py-0.5 text-[#EF4444]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#EF4444]" />LIVE <span className="animate-pulse tabular-nums">{m.minute}&apos;</span></span>}
-        {m.status === "upcoming" && <span className="rounded-md bg-[#1E293B] px-2 py-0.5 text-slate-300">{day?.label ?? ""} {day?.date}</span>}
+        {m.status === "upcoming" && <span className="rounded-md bg-[#1E293B] px-2 py-0.5 text-slate-300">{day.label} {day.date}{m.kickoff ? ` • ${m.kickoff}` : ""}</span>}
         {m.status === "finished" && <span className="rounded-md bg-[#1E293B] px-2 py-0.5 text-slate-300">Kết thúc</span>}
       </div>
 

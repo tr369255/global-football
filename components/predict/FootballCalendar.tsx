@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { usePredict } from "./PredictProvider";
 import OddButton from "./OddButton";
-import { CALENDAR_DAYS } from "@/lib/predict-data";
+import { CALENDAR_DAYS, matchDay } from "@/lib/predict-data";
 import Crest from "@/components/Crest";
 
 export default function FootballCalendar() {
   const { matches } = usePredict();
   const [day, setDay] = useState(0);
   const [bells, setBells] = useState<Record<string, boolean>>({});
-  const list = matches.filter((m) => m.status === "upcoming" && m.day === day).sort((a, b) => (a.kickoff ?? "").localeCompare(b.kickoff ?? ""));
+  const list = matches.filter((m) => m.status === "upcoming" && matchDay(m) === day).sort((a, b) => (a.kickoff ?? "").localeCompare(b.kickoff ?? ""));
   return (
     <section id="fixtures" className="mx-auto max-w-7xl px-4 py-10">
       <p className="text-sm font-bold tracking-widest text-[#00C853]">FOOTBALL CALENDAR</p>
