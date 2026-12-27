@@ -1,0 +1,77 @@
+
+import { cookies } from "next/headers";
+import { createHmac, timingSafeEqual } from "crypto";
+
+export type UserSession = {
+  id: string;
+  username: string;
+  role: "admin" | "user";
+  exp: number;
+};
+
+export async function getCurrentSession(): Promise<UserSession | null> {
+  try {
+    const secret = process.env.SESSION_SECRET;
+
+    if (!secret || secret.length < 32) {
+      return null;
+    }
+
+    const cookieStore = await cookies();
+    const sessionCookie = cookieStore.get("gf_session")?.value;
+
+    if (!sessionCookie) {
+      return null;
+    }
+
+    const parts = sessionCookie.split(".");
+
+    if (parts.length !== 2) {
+      return null;
+    }
+
+    const [payload, signature] = parts;
+
+    const expectedSignature = createHmac("sha256", secret)
+      .update(payload)
+      .digest("base64url");
+
+    const receivedBuffer = Buffer.from(signature);
+    const expectedBuffer = Buffer.from(expectedSignature);
+
+    if (
+      receivedBuffer.length !== expectedBuffer.length ||
+      !timingSafeEqual(receivedBuffer, expectedBuffer)
+    ) {
+      return null;
+    }
+
+    const decoded = JSON.parse(
+      Buffer.from(payload, "base64url").toString("utf8")
+    ) as UserSession;
+
+    if (
+      !decoded.id ||
+      typeof decoded.username !== "string" ||
+      !["admin", "user"].includes(decoded.role) ||
+      !Number.isFinite(decoded.exp) ||
+      decoded.exp <= Math.floor(Date.now() / 1000)
+    ) {
+      return null;
+    }
+
+    return decoded;
+  } catch {
+    return null;
+  }
+}
+
+export async function requireAdmin(): Promise<UserSession> {
+  const session = await getCurrentSession();
+
+  if (!session || session.role !== "admin") {
+    throw new Error("Bạn không có quyền truy cập khu vực Admin.");
+  }
+
+  return session;
+}
