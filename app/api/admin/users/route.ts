@@ -36,7 +36,15 @@ export async function POST(request: Request) {
   if (!session || (session.staffRole !== "super_admin" && session.staffRole !== "admin")) {
     return NextResponse.json({ message: "Chỉ Super Admin hoặc Admin được cộng điểm." }, { status: 403 });
   }
-  const body = (await request.json().catch(() => ({}))) as { username?: unknown; amount?: unknown };
+  const body = (await request.json().catch(() => ({}))) as { username?: unknown; amount?: unknown; resetAll?: unknown };
+  if (body.resetAll === true) {
+    if (session.staffRole !== "super_admin") return NextResponse.json({ message: "Chỉ Super Admin được đặt lại điểm." }, { status: 403 });
+    const db = await getDb();
+    if (!db) return NextResponse.json({ message: "Chưa cấu hình cơ sở dữ liệu." }, { status: 500 });
+    const r = await db`UPDATE gf_predict_points SET points = 0 WHERE points <> 0 RETURNING username`;
+    await logAdmin(db, session.username, `Đặt lại điểm ảo của tất cả thành viên về 0 (${r.length} tài khoản)`);
+    return NextResponse.json({ message: `Đã đưa ${r.length} tài khoản về 0 điểm` });
+  }
   const username = typeof body.username === "string" ? body.username.trim() : "";
   const amount = Math.trunc(Number(body.amount));
   if (!username || !Number.isFinite(amount) || amount === 0 || Math.abs(amount) > MAX_ADJUST) {

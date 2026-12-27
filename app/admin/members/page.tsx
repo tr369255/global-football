@@ -3,6 +3,7 @@ import { getCurrentSession } from "@/lib/auth";
 import AdminShell, { Panel } from "@/components/AdminShell";
 import RoleSelect from "./RoleSelect";
 import PointsAdjust from "./PointsAdjust";
+import ResetPoints from "./ResetPoints";
 import { START_POINTS } from "@/lib/predict-server";
 import { getDb } from "@/lib/db";
 import { can } from "@/lib/roles";
@@ -29,7 +30,7 @@ export default async function MembersPage() {
   const fmt = (d: string | null) => (d ? new Date(d).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—");
 
   return (
-    <AdminShell active="/admin/members" username={session.username} role={session.staffRole} title="Thành viên" subtitle={`${rows.length} tài khoản${isSuper ? " • Bạn có thể đổi vai trò" : " • Chỉ Super Admin được đổi vai trò"}`}>
+    <AdminShell active="/admin/members" username={session.username} role={session.staffRole} title="Thành viên" subtitle={`${rows.length} tài khoản${isSuper ? " • Bạn có thể đổi vai trò" : " • Chỉ Super Admin được đổi vai trò"}`} actions={isSuper ? <ResetPoints /> : undefined}>
       <Panel title="Danh sách thành viên">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] text-sm">
