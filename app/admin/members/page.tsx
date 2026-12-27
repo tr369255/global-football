@@ -12,7 +12,7 @@ type Row = { id: number; full_name: string; username: string; phone: string; sta
 export default async function MembersPage() {
   const session = await getCurrentSession();
   if (!session) redirect("/login");
-  if (!session.staffRole) redirect("/system");
+  if (!session.staffRole) redirect("/");
   if (!can(session.staffRole, "members")) redirect("/admin");
 
   const sql = await getDb().catch(() => null);

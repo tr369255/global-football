@@ -39,7 +39,7 @@ export default function LoginPage() {
 
       setMessage("Đăng nhập thành công!");
 
-      const target = data.user?.role === "admin" ? "/admin" : "/system";
+      const target = data.user?.role === "admin" ? "/admin" : "/";
       setTimeout(() => {
         router.push(target);
         router.refresh();

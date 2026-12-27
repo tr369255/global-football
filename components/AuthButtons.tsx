@@ -51,10 +51,10 @@ export default function AuthButtons() {
         Xin chào, <b className="text-green-400">{me.username}</b>
       </span>
       <Link
-        href={me.role === "admin" ? "/admin" : "/system"}
+        href={me.role === "admin" ? "/admin" : "/profile"}
         className="rounded-lg bg-green-500 px-5 py-2.5 text-sm font-bold text-black transition hover:bg-green-400"
       >
-        {me.role === "admin" ? "ADMIN" : "HỆ THỐNG"}
+        {me.role === "admin" ? "ADMIN" : "TÀI KHOẢN"}
       </Link>
       <button
         onClick={logout}
