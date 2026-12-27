@@ -8,6 +8,7 @@ const ITEMS = [
   { href: "/admin/members", label: "Thành viên", icon: "👥", perm: "members" },
   { href: "/admin/members?tab=points", label: "Cộng / Trừ điểm", icon: "💰", perm: "members" },
   { href: "/admin/roles", label: "Vai trò & quyền", icon: "🛡", perm: "dashboard" },
+  { href: "/admin/system", label: "Hệ thống", icon: "🌐", perm: "dashboard" },
 ];
 const SITE = [
   { href: "/live", label: "Tỷ số trực tiếp", icon: "⚡" },
@@ -40,7 +41,6 @@ export default function AdminShell({ active, username, role, title, subtitle, ac
               <span>{i.icon}</span>{i.label}
             </Link>
           ))}
-          <Link href="/system" className="flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm text-slate-400 hover:bg-white/5 hover:text-white"><span>🌐</span>Hệ thống</Link>
         </nav>
         <div className="hidden items-center gap-3 border-t border-white/10 px-5 py-4 lg:flex">
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-green-500 font-black text-black">{username.charAt(0)}</div>
