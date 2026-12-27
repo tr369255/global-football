@@ -1,16 +1,10 @@
 import Link from "next/link";
+import Crest from "@/components/Crest";
 import { formatDate, leagueBySlug, teamBySlug, type Match } from "@/lib/football";
 
 export function TeamBadge({ slug, size = 28 }: { slug: string; size?: number }) {
   const t = teamBySlug(slug)!;
-  return (
-    <span
-      className="inline-flex shrink-0 items-center justify-center rounded-full text-[10px] font-black text-white ring-1 ring-white/20"
-      style={{ width: size, height: size, background: t.color }}
-    >
-      {t.short.slice(0, 3)}
-    </span>
-  );
+  return <Crest team={slug} size={size} fallback={t.short.slice(0, 3)} color={t.color} />;
 }
 
 export default function MatchRow({ m, showLeague = false, showDate = false }: { m: Match; showLeague?: boolean; showDate?: boolean }) {

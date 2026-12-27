@@ -4,6 +4,7 @@ import { useState } from "react";
 import { usePredict } from "./PredictProvider";
 import OddButton from "./OddButton";
 import { CALENDAR_DAYS } from "@/lib/predict-data";
+import Crest from "@/components/Crest";
 
 export default function FootballCalendar() {
   const { matches } = usePredict();
@@ -30,7 +31,7 @@ export default function FootballCalendar() {
               <span className="font-bold tabular-nums text-[#00C853]">{m.kickoff}</span>
               <div className="min-w-0 text-sm">
                 <p className="text-[11px] font-bold text-slate-500">{m.league}</p>
-                <p className="truncate font-bold">{m.homeLogo} {m.home} <span className="text-slate-500">vs</span> {m.awayLogo} {m.away}</p>
+                <p className="truncate font-bold"><Crest team={m.homeShort} size={18} fallback={m.homeLogo} /> {m.home} <span className="text-slate-500">vs</span> <Crest team={m.awayShort} size={18} fallback={m.awayLogo} /> {m.away}</p>
               </div>
               <div className="flex gap-1">
                 <OddButton label="1" sel={{ matchId: m.id, match: name, market: "Kèo 1X2", pick: `${m.home} Thắng`, odd: m.odds.home }} />

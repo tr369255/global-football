@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { PMatch } from "@/lib/predict-data";
 import OddButton from "./OddButton";
+import Crest from "@/components/Crest";
 
 const sgn = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
@@ -27,9 +28,9 @@ export default function MatchCard({ m }: { m: PMatch }) {
       </div>
 
       <div className="my-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-        <div className="flex items-center justify-end gap-2 text-right font-bold"><span className="truncate">{m.home}</span><span className="text-2xl">{m.homeLogo}</span></div>
+        <div className="flex items-center justify-end gap-2 text-right font-bold"><span className="truncate">{m.home}</span><Crest team={m.homeShort} size={32} fallback={m.homeLogo} /></div>
         <div className="min-w-20 text-center text-3xl font-black tabular-nums">{m.status === "upcoming" ? "vs" : `${m.score[0]} - ${m.score[1]}`}</div>
-        <div className="flex items-center gap-2 font-bold"><span className="text-2xl">{m.awayLogo}</span><span className="truncate">{m.away}</span></div>
+        <div className="flex items-center gap-2 font-bold"><Crest team={m.awayShort} size={32} fallback={m.awayLogo} /><span className="truncate">{m.away}</span></div>
       </div>
 
       <div className="grid gap-3 md:grid-cols-3">
