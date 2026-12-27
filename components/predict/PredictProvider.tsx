@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { initialMatches, type PMatch } from "@/lib/predict-data";
+import { initialMatches, mergeLeagues, type LeagueInfo, type PMatch } from "@/lib/predict-data";
 
 // Điểm ảo miễn phí – không nạp, không rút, không quy đổi ra tiền.
 export const START_POINTS = 0; // Tài khoản mới bắt đầu 0 điểm; Admin cộng điểm thủ công.
@@ -12,10 +12,12 @@ export type TicketStatus = "running" | "paid" | "cancelled";
 export type Ticket = { code: string; user?: string; selection: Selection; stake: number; payout: number; at: string; status?: TicketStatus };
 export type Override = Partial<Pick<PMatch, "odds" | "hdp" | "ou">> & { locked?: string | null };
 export type PredictConfig = { maxStake: number; open: boolean };
+const SYNC_KEY = "gf_sync";
 const DEFAULT_CFG: PredictConfig = { maxStake: 20_000_000, open: true };
 
 type Ctx = {
   matches: PMatch[];
+  leagues: LeagueInfo[];
   points: number;
   tickets: Ticket[];
   selections: Selection[];
@@ -32,6 +34,9 @@ type Ctx = {
   setTicketStatus: (code: string, status: TicketStatus) => Promise<string | null>;
   setConfig: (c: PredictConfig) => Promise<void>;
   loadAll: () => void;
+  saveMatch: (m: PMatch) => Promise<string | null>;
+  deleteMatch: (id: string) => Promise<string | null>;
+  resetMatches: () => Promise<string | null>;
 };
 
 const C = createContext<Ctx | null>(null);
@@ -40,8 +45,6 @@ export const usePredict = () => {
   if (!c) throw new Error("usePredict must be inside PredictProvider");
   return c;
 };
-
-const jitter = (x: number) => Math.max(1.01, Math.round((x + (Math.random() - 0.5) * 0.1) * 100) / 100);
 
 function applyOverrides(ms: PMatch[], ov: Record<string, Override>): PMatch[] {
   return ms.map((m) => {
@@ -54,6 +57,7 @@ function applyOverrides(ms: PMatch[], ov: Record<string, Override>): PMatch[] {
 
 export default function PredictProvider({ children }: { children: React.ReactNode }) {
   const [base, setBase] = useState<PMatch[]>(initialMatches);
+  const [extraLeagues, setExtraLeagues] = useState<LeagueInfo[]>([]);
   const [overrides, setOverrides] = useState<Record<string, Override>>({});
   const [points, setPoints] = useState(0);
   const [user, setUser] = useState<string | null>(null);
@@ -69,6 +73,9 @@ export default function PredictProvider({ children }: { children: React.ReactNod
       const r = await fetch(`/api/predict${wantAll ? "?all=1" : ""}`, { cache: "no-store" });
       const d = await r.json();
       setOverrides(d.overrides ?? {});
+      // Danh sách trận dùng chung do Admin quản lý (null = chưa chỉnh sửa, dùng dữ liệu mẫu).
+      if (Array.isArray(d.matches)) setBase(d.matches as PMatch[]);
+      setExtraLeagues(Array.isArray(d.leagues) ? d.leagues : []);
       setCfg({ ...DEFAULT_CFG, ...d.config });
       setUser(d.me?.username ?? null);
       setPoints(d.me?.points ?? 0);
@@ -79,29 +86,18 @@ export default function PredictProvider({ children }: { children: React.ReactNod
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     refresh(all);
-    const id = setInterval(() => {
-      refresh(all);
-      setBase((ms) =>
-        ms.map((m) => {
-          if (m.status !== "live") return m;
-          const minute = Math.min(90, (m.minute ?? 0) + 1);
-          const score: [number, number] = [...m.score];
-          if (Math.random() < 0.04) score[Math.random() < 0.5 ? 0 : 1]++;
-          return {
-            ...m,
-            minute,
-            score,
-            odds: { home: jitter(m.odds.home), draw: jitter(m.odds.draw), away: jitter(m.odds.away) },
-            hdp: { ...m.hdp, home: jitter(m.hdp.home), away: jitter(m.hdp.away) },
-            ou: { ...m.ou, over: jitter(m.ou.over), under: jitter(m.ou.under) },
-          };
-        }),
-      );
-    }, 10_000);
-    return () => clearInterval(id);
+    // Tải lại mỗi 10 giây để mọi thay đổi của Admin hiện ra Trang chủ.
+    const id = setInterval(() => refresh(all), 10_000);
+    const onFocus = () => refresh(all);
+    // Admin lưu ở tab khác trên cùng trình duyệt → Trang chủ cập nhật tức thì qua localStorage.
+    const onStorage = (e: StorageEvent) => { if (e.key === SYNC_KEY) refresh(all); };
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("storage", onStorage);
+    return () => { clearInterval(id); window.removeEventListener("focus", onFocus); window.removeEventListener("storage", onStorage); };
   }, [all, refresh]);
 
   const matches = useMemo(() => applyOverrides(base, overrides), [base, overrides]);
+  const leagues = useMemo(() => mergeLeagues(extraLeagues, base), [extraLeagues, base]);
   // Chọn kèo: bấm lại để bỏ; chọn kèo khác cùng trận thì thay bằng kèo mới nhất.
   const select = useCallback((s: Selection) => setSelections((cur) => (cur.some((x) => x.key === s.key) ? cur.filter((x) => x.key !== s.key) : [...cur.filter((x) => x.matchId !== s.matchId), s].slice(-10))), []);
   const remove = useCallback((key: string) => setSelections((cur) => cur.filter((x) => x.key !== key)), []);
@@ -111,6 +107,7 @@ export default function PredictProvider({ children }: { children: React.ReactNod
   const post = useCallback(async (url: string, payload: unknown) => {
     const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     const d = await r.json().catch(() => ({}));
+    if (r.ok && url === "/api/predict/admin") { try { localStorage.setItem(SYNC_KEY, String(Date.now())); } catch {} }
     return { ok: r.ok, d };
   }, []);
 
@@ -134,11 +131,29 @@ export default function PredictProvider({ children }: { children: React.ReactNod
     await refresh(all);
     return ok ? null : (d.error as string) ?? "Lỗi";
   }, [post, refresh, all]);
+  const saveMatch = useCallback(async (m: PMatch) => {
+    // Cập nhật ngay trên giao diện, rồi lưu vào cơ sở dữ liệu.
+    setBase((cur) => (cur.some((x) => x.id === m.id) ? cur.map((x) => (x.id === m.id ? m : x)) : [m, ...cur]));
+    const { ok, d } = await post("/api/predict/admin", { action: "match_save", match: m });
+    await refresh(all);
+    return ok ? null : (d.error as string) ?? "Không lưu được trận.";
+  }, [post, refresh, all]);
+  const deleteMatch = useCallback(async (id: string) => {
+    setBase((cur) => cur.filter((x) => x.id !== id));
+    const { ok, d } = await post("/api/predict/admin", { action: "match_delete", id });
+    await refresh(all);
+    return ok ? null : (d.error as string) ?? "Không xóa được trận.";
+  }, [post, refresh, all]);
+  const resetMatches = useCallback(async () => {
+    const { ok, d } = await post("/api/predict/admin", { action: "matches_reset" });
+    await refresh(all);
+    return ok ? null : (d.error as string) ?? "Không khôi phục được.";
+  }, [post, refresh, all]);
   const setConfig = useCallback(async (c: PredictConfig) => { await post("/api/predict/admin", { action: "config", config: c }); await refresh(all); }, [post, refresh, all]);
 
   const value = useMemo(
-    () => ({ matches, points, user, tickets, selections, config, select, remove, clear, slipOpen, setSlipOpen, placeBets, saveOdds, toggleLock, setTicketStatus, setConfig, loadAll }),
-    [matches, points, user, tickets, selections, config, select, remove, clear, slipOpen, placeBets, saveOdds, toggleLock, setTicketStatus, setConfig, loadAll],
+    () => ({ matches, leagues, points, user, tickets, selections, config, select, remove, clear, slipOpen, setSlipOpen, placeBets, saveOdds, toggleLock, setTicketStatus, setConfig, loadAll, saveMatch, deleteMatch, resetMatches }),
+    [matches, leagues, points, user, tickets, selections, config, select, remove, clear, slipOpen, placeBets, saveOdds, toggleLock, setTicketStatus, setConfig, loadAll, saveMatch, deleteMatch, resetMatches],
   );
   return <C.Provider value={value}>{children}</C.Provider>;
 }
