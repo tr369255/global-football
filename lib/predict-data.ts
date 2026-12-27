@@ -215,8 +215,10 @@ export function extraMarkets(m: PMatch) {
   ];
 }
 
+// Mốc thời gian lấy một lần khi tải trang (Next không cho đọc Date.now() lúc render).
+const LOAD_TIME = Date.now();
 function vnDate(offset: number) {
-  const d = new Date(Date.now() + 7 * 3600_000 + offset * 86400_000);
+  const d = new Date(LOAD_TIME + 7 * 3600_000 + offset * 86400_000);
   return { dd: d.getUTCDate(), mm: d.getUTCMonth() + 1, wd: d.getUTCDay() };
 }
 const WD = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
@@ -230,7 +232,7 @@ export const CALENDAR_DAYS = [0, 1, 2, 3, 4, 5, 6].map(dayInfo);
 
 /** Ngày hôm nay (giờ Việt Nam) dạng YYYY-MM-DD, cộng thêm offset ngày. */
 export function vnIso(offset = 0) {
-  return new Date(Date.now() + 7 * 3600_000 + offset * 86400_000).toISOString().slice(0, 10);
+  return new Date(LOAD_TIME + 7 * 3600_000 + offset * 86400_000).toISOString().slice(0, 10);
 }
 /** Số ngày từ hôm nay đến trận: ưu tiên ngày cố định Admin chọn, nếu không dùng day của dữ liệu mẫu. */
 export function matchDay(m: Pick<PMatch, "date" | "day">): number {
