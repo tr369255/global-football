@@ -2,7 +2,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
 import bcrypt from "bcryptjs";
-import { ensureUsersTable } from "@/lib/db";
+import { ensureUsersTable, logAdmin } from "@/lib/db";
+import { effectiveRole } from "@/lib/roles";
 import { createHmac } from "crypto";
 
 export async function POST(request: NextRequest) {
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
     await ensureUsersTable(sql);
 
     const users = await sql`
-      SELECT id, full_name, username, password_hash
+      SELECT id, full_name, username, password_hash, staff_role
       FROM gf_users
       WHERE username = ${username}
       LIMIT 1
@@ -66,7 +67,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const role = user.username === "GLOBAL" ? "admin" : "user";
+    const staffRole = effectiveRole(user.username, user.staff_role);
+    const role = staffRole ? "admin" : "user";
+
+    await sql`UPDATE gf_users SET last_login = NOW() WHERE id = ${user.id}`;
+    if (staffRole) await logAdmin(sql, user.username, "Đăng nhập khu vực quản trị");
 
     const expiresAt = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7;
 
@@ -75,6 +80,7 @@ export async function POST(request: NextRequest) {
         id: user.id,
         username: user.username,
         role,
+        staffRole,
         exp: expiresAt,
       })
     ).toString("base64url");
@@ -91,6 +97,7 @@ export async function POST(request: NextRequest) {
           fullName: user.full_name,
           username: user.username,
           role,
+          staffRole,
         },
       },
       { status: 200 }

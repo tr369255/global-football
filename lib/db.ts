@@ -1,9 +1,10 @@
+import { neon } from "@neondatabase/serverless";
 import type { NeonQueryFunction } from "@neondatabase/serverless";
 
 type Sql = NeonQueryFunction<false, false>;
 let ready: Promise<void> | null = null;
 
-/** Tạo bảng gf_users nếu chưa có (dùng cho cơ sở dữ liệu mới trên Vercel). */
+/** Tạo/cập nhật bảng cần thiết (an toàn khi chạy nhiều lần). */
 export function ensureUsersTable(sql: Sql): Promise<void> {
   if (!ready) {
     ready = (async () => {
@@ -20,10 +21,50 @@ export function ensureUsersTable(sql: Sql): Promise<void> {
           CONSTRAINT gf_users_phone_unique UNIQUE (phone)
         )
       `;
+      await sql`ALTER TABLE gf_users ADD COLUMN IF NOT EXISTS staff_role TEXT`;
+      await sql`ALTER TABLE gf_users ADD COLUMN IF NOT EXISTS last_login TIMESTAMPTZ`;
+      await sql`
+        CREATE TABLE IF NOT EXISTS gf_admin_logs (
+          id SERIAL PRIMARY KEY,
+          actor TEXT NOT NULL,
+          action TEXT NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS gf_visits (
+          day DATE PRIMARY KEY,
+          visits INTEGER NOT NULL DEFAULT 0
+        )
+      `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS gf_presence (
+          visitor_id TEXT PRIMARY KEY,
+          username TEXT,
+          last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
     })().catch((error) => {
       ready = null;
       throw error;
     });
   }
   return ready;
+}
+
+/** Kết nối DB đã sẵn bảng, hoặc null nếu chưa cấu hình DATABASE_URL. */
+export async function getDb(): Promise<Sql | null> {
+  const url = process.env.DATABASE_URL;
+  if (!url) return null;
+  const sql = neon(url);
+  await ensureUsersTable(sql);
+  return sql;
+}
+
+export async function logAdmin(sql: Sql, actor: string, action: string) {
+  try {
+    await sql`INSERT INTO gf_admin_logs (actor, action) VALUES (${actor}, ${action})`;
+  } catch {
+    /* không chặn thao tác chính */
+  }
 }

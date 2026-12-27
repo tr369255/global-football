@@ -1,5 +1,6 @@
 import Link from "next/link";
 import AuthButtons from "@/components/AuthButtons";
+import VisitTracker from "@/components/VisitTracker";
 
 const leagues = [
   { name: "Premier League", country: "ANH", icon: "🏴", color: "border-purple-500" },
@@ -24,6 +25,7 @@ const news = [
 export default function Home() {
   return (
     <main className="min-h-screen bg-[#080d18] text-white">
+      <VisitTracker />
       <div className="border-b border-white/10 bg-[#050914]">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3 text-xs text-gray-400">
           <span>GLOBAL FOOTBALL • THẾ GIỚI BÓNG ĐÁ</span>
@@ -39,10 +41,15 @@ export default function Home() {
 
           <nav className="flex flex-wrap items-center gap-5 text-sm font-semibold text-gray-300">
             <Link href="/" className="text-green-400">Trang chủ</Link>
-            <a href="#scores" className="hover:text-green-400">Tỷ số</a>
-            <a href="#fixtures" className="hover:text-green-400">Lịch đấu</a>
-            <a href="#leagues" className="hover:text-green-400">Giải đấu</a>
-            <a href="#news" className="hover:text-green-400">Tin tức</a>
+            <Link href="/live" className="hover:text-green-400">Tỷ số</Link>
+            <Link href="/fixtures" className="hover:text-green-400">Lịch đấu</Link>
+            <Link href="/standings" className="hover:text-green-400">BXH</Link>
+            <Link href="/leagues" className="hover:text-green-400">Giải đấu</Link>
+            <Link href="/teams" className="hover:text-green-400">Đội bóng</Link>
+            <Link href="/players" className="hover:text-green-400">Cầu thủ</Link>
+            <Link href="/predictions" className="hover:text-green-400">Dự đoán</Link>
+            <Link href="/news" className="hover:text-green-400">Tin tức</Link>
+            <Link href="/search" className="hover:text-green-400">🔍</Link>
             <Link href="/bongda" className="hover:text-green-400">Livescore</Link>
             <Link href="/system" className="hover:text-green-400">Hệ thống</Link>
           </nav>

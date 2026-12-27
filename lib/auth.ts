@@ -1,11 +1,13 @@
 
 import { cookies } from "next/headers";
 import { createHmac, timingSafeEqual } from "crypto";
+import { isStaffRole, type StaffRole } from "@/lib/roles";
 
 export type UserSession = {
   id: string;
   username: string;
   role: "admin" | "user";
+  staffRole?: StaffRole | null;
   exp: number;
 };
 
@@ -62,6 +64,11 @@ export async function getCurrentSession(): Promise<UserSession | null> {
       return null;
     }
 
+    // Phiên cũ (trước khi có vai trò): GLOBAL/admin coi như Super Admin
+    if (!isStaffRole(decoded.staffRole)) {
+      decoded.staffRole = decoded.role === "admin" ? "super_admin" : null;
+    }
+
     return decoded;
   } catch {
     return null;
@@ -76,4 +83,12 @@ export async function requireAdmin(): Promise<UserSession> {
   }
 
   return session;
+}
+
+export async function requireStaff(): Promise<UserSession & { staffRole: StaffRole }> {
+  const session = await getCurrentSession();
+  if (!session || !session.staffRole) {
+    throw new Error("Bạn không có quyền truy cập khu vực Admin.");
+  }
+  return session as UserSession & { staffRole: StaffRole };
 }
