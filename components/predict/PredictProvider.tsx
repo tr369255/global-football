@@ -5,10 +5,6 @@ import { initialMatches, type PMatch } from "@/lib/predict-data";
 
 // Điểm ảo miễn phí – không nạp, không rút, không quy đổi ra tiền.
 export const START_POINTS = 1_250_000;
-const K_POINTS = "gf-points";
-const K_TICKETS = "gf-tickets";
-const K_OVR = "gf-odds-overrides";
-const K_CFG = "gf-predict-config";
 
 export type Selection = { matchId: string; match: string; market: string; pick: string; odd: number; key: string };
 export type TicketStatus = "running" | "paid" | "cancelled";
@@ -25,11 +21,13 @@ type Ctx = {
   config: PredictConfig;
   select: (s: Selection) => void;
   clear: () => void;
-  place: (stake: number) => { ok: true; code: string } | { ok: false; error: string };
-  saveOdds: (id: string, o: Override) => void;
-  toggleLock: (id: string) => void;
-  setTicketStatus: (code: string, status: TicketStatus) => void;
-  setConfig: (c: PredictConfig) => void;
+  user: string | null;
+  place: (stake: number) => Promise<{ ok: true; code: string } | { ok: false; error: string }>;
+  saveOdds: (id: string, o: Override) => Promise<void>;
+  toggleLock: (id: string) => Promise<void>;
+  setTicketStatus: (code: string, status: TicketStatus) => Promise<string | null>;
+  setConfig: (c: PredictConfig) => Promise<void>;
+  loadAll: () => void;
 };
 
 const C = createContext<Ctx | null>(null);
@@ -40,19 +38,6 @@ export const usePredict = () => {
 };
 
 const jitter = (x: number) => Math.max(1.01, Math.round((x + (Math.random() - 0.5) * 0.1) * 100) / 100);
-const read = <T,>(k: string, d: T): T => {
-  try {
-    const v = localStorage.getItem(k);
-    return v === null ? d : (JSON.parse(v) as T);
-  } catch {
-    return d;
-  }
-};
-const write = (k: string, v: unknown) => {
-  try {
-    localStorage.setItem(k, JSON.stringify(v));
-  } catch {}
-};
 
 function applyOverrides(ms: PMatch[], ov: Record<string, Override>): PMatch[] {
   return ms.map((m) => {
@@ -66,27 +51,31 @@ function applyOverrides(ms: PMatch[], ov: Record<string, Override>): PMatch[] {
 export default function PredictProvider({ children }: { children: React.ReactNode }) {
   const [base, setBase] = useState<PMatch[]>(initialMatches);
   const [overrides, setOverrides] = useState<Record<string, Override>>({});
-  const [points, setPoints] = useState(START_POINTS);
+  const [points, setPoints] = useState(0);
+  const [user, setUser] = useState<string | null>(null);
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [config, setCfg] = useState<PredictConfig>(DEFAULT_CFG);
   const [selection, setSelection] = useState<Selection | null>(null);
+  const [all, setAll] = useState(false);
 
-  // Đọc dữ liệu đã lưu + đồng bộ giữa các tab (trang chủ ↔ admin) qua sự kiện storage.
-  useEffect(() => {
-    const load = () => {
-      setPoints(read(K_POINTS, START_POINTS));
-      setTickets(read<Ticket[]>(K_TICKETS, []));
-      setOverrides(read<Record<string, Override>>(K_OVR, {}));
-      setCfg({ ...DEFAULT_CFG, ...read<Partial<PredictConfig>>(K_CFG, {}) });
-    };
-    load();
-    window.addEventListener("storage", load);
-    return () => window.removeEventListener("storage", load);
+  // Dữ liệu dùng chung lưu trong cơ sở dữ liệu; tải lại mỗi 10 giây để mọi người thấy thay đổi của admin.
+  const refresh = useCallback(async (wantAll: boolean) => {
+    try {
+      const r = await fetch(`/api/predict${wantAll ? "?all=1" : ""}`, { cache: "no-store" });
+      const d = await r.json();
+      setOverrides(d.overrides ?? {});
+      setCfg({ ...DEFAULT_CFG, ...d.config });
+      setUser(d.me?.username ?? null);
+      setPoints(d.me?.points ?? 0);
+      setTickets(d.tickets ?? []);
+    } catch {}
   }, []);
 
-  // Mô phỏng mỗi 10 giây: phút thi đấu, đôi khi có bàn thắng, tỷ lệ nhảy (trừ trận đã được admin chỉnh).
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    refresh(all);
     const id = setInterval(() => {
+      refresh(all);
       setBase((ms) =>
         ms.map((m) => {
           if (m.status !== "live") return m;
@@ -105,74 +94,44 @@ export default function PredictProvider({ children }: { children: React.ReactNod
       );
     }, 10_000);
     return () => clearInterval(id);
-  }, []);
+  }, [all, refresh]);
 
   const matches = useMemo(() => applyOverrides(base, overrides), [base, overrides]);
-
   const select = useCallback((s: Selection) => setSelection((cur) => (cur?.key === s.key ? null : s)), []);
   const clear = useCallback(() => setSelection(null), []);
+  const loadAll = useCallback(() => setAll(true), []);
+
+  const post = useCallback(async (url: string, payload: unknown) => {
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const d = await r.json().catch(() => ({}));
+    return { ok: r.ok, d };
+  }, []);
 
   const place = useCallback(
-    (stake: number) => {
-      if (!config.open) return { ok: false as const, error: "Hệ thống đang tạm dừng nhận dự đoán." };
+    async (stake: number) => {
       if (!selection) return { ok: false as const, error: "Chưa chọn cửa dự đoán." };
-      if (matches.find((m) => m.id === selection.matchId)?.locked) return { ok: false as const, error: "Trận này đang khóa kèo." };
-      if (!Number.isFinite(stake) || stake <= 0) return { ok: false as const, error: "Nhập số điểm hợp lệ." };
-      if (stake > config.maxStake) return { ok: false as const, error: `Tối đa ${config.maxStake.toLocaleString("en-US")} điểm mỗi phiếu.` };
-      if (stake > points) return { ok: false as const, error: "Không đủ điểm." };
-      const code = `#${Math.floor(1000 + Math.random() * 9000)}`;
-      const t: Ticket = { code, user: "Bạn", selection, stake, payout: Math.round(stake * selection.odd), at: new Date().toISOString(), status: "running" };
-      const np = points - stake;
-      const nt = [t, ...tickets];
-      setPoints(np);
-      setTickets(nt);
+      if (!user) return { ok: false as const, error: "Đăng nhập để dự đoán." };
+      const { ok, d } = await post("/api/predict/ticket", { selection, stake });
+      if (!ok) return { ok: false as const, error: d.error ?? "Không gửi được phiếu." };
       setSelection(null);
-      write(K_POINTS, np);
-      write(K_TICKETS, nt);
-      return { ok: true as const, code };
+      await refresh(all);
+      return { ok: true as const, code: d.code as string };
     },
-    [selection, points, tickets, config, matches],
+    [selection, user, post, refresh, all],
   );
 
-  const saveOdds = useCallback((id: string, o: Override) => {
-    setOverrides((cur) => {
-      const n = { ...cur, [id]: { ...cur[id], ...o } };
-      write(K_OVR, n);
-      return n;
-    });
-  }, []);
-
-  const toggleLock = useCallback(
-    (id: string) => {
-      const isLocked = !!matches.find((m) => m.id === id)?.locked;
-      saveOdds(id, { locked: isLocked ? null : "Khóa khẩn cấp" });
-    },
-    [matches, saveOdds],
-  );
-
-  const setTicketStatus = useCallback(
-    (code: string, status: TicketStatus) => {
-      const t = tickets.find((x) => x.code === code);
-      if (!t || (t.status ?? "running") !== "running") return;
-      const refund = status === "cancelled" ? t.stake : status === "paid" ? t.payout : 0;
-      const nt = tickets.map((x) => (x.code === code ? { ...x, status } : x));
-      const np = points + refund;
-      setTickets(nt);
-      setPoints(np);
-      write(K_TICKETS, nt);
-      write(K_POINTS, np);
-    },
-    [tickets, points],
-  );
-
-  const setConfig = useCallback((c: PredictConfig) => {
-    setCfg(c);
-    write(K_CFG, c);
-  }, []);
+  const saveOdds = useCallback(async (id: string, o: Override) => { await post("/api/predict/admin", { action: "odds", id, data: o }); await refresh(all); }, [post, refresh, all]);
+  const toggleLock = useCallback(async (id: string) => { await post("/api/predict/admin", { action: "lock", id }); await refresh(all); }, [post, refresh, all]);
+  const setTicketStatus = useCallback(async (code: string, status: TicketStatus) => {
+    const { ok, d } = await post("/api/predict/admin", { action: "ticket", code, status });
+    await refresh(all);
+    return ok ? null : (d.error as string) ?? "Lỗi";
+  }, [post, refresh, all]);
+  const setConfig = useCallback(async (c: PredictConfig) => { await post("/api/predict/admin", { action: "config", config: c }); await refresh(all); }, [post, refresh, all]);
 
   const value = useMemo(
-    () => ({ matches, points, tickets, selection, config, select, clear, place, saveOdds, toggleLock, setTicketStatus, setConfig }),
-    [matches, points, tickets, selection, config, select, clear, place, saveOdds, toggleLock, setTicketStatus, setConfig],
+    () => ({ matches, points, user, tickets, selection, config, select, clear, place, saveOdds, toggleLock, setTicketStatus, setConfig, loadAll }),
+    [matches, points, user, tickets, selection, config, select, clear, place, saveOdds, toggleLock, setTicketStatus, setConfig, loadAll],
   );
   return <C.Provider value={value}>{children}</C.Provider>;
 }

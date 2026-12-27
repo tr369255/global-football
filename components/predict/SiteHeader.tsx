@@ -21,7 +21,7 @@ export const MENU = [
 
 export default function SiteHeader() {
   const path = usePathname();
-  const { points } = usePredict();
+  const { points, user } = usePredict();
   return (
     <header className="sticky top-0 z-40 border-b border-[#1E293B] bg-[#0B111E]/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -31,8 +31,7 @@ export default function SiteHeader() {
           </Link>
           <div title="Điểm dự đoán miễn phí, không quy đổi ra tiền" className="flex items-center gap-2 rounded-lg border border-[#1E293B] bg-[#131C2E] px-3 py-1.5 text-sm">
             <span>🪙</span>
-            <span className="font-bold tabular-nums text-[#00C853]">{fmt(points)}</span>
-            <span className="text-xs text-slate-400">điểm</span>
+            {user ? (<><span className="font-bold tabular-nums text-[#00C853]">{fmt(points)}</span><span className="text-xs text-slate-400">điểm</span></>) : (<span className="text-xs text-slate-400">Đăng nhập nhận {fmt(1_250_000)} điểm</span>)}
           </div>
         </div>
         <AuthButtons />

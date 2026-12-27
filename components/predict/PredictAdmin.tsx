@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePredict, type Ticket } from "./PredictProvider";
 import { fmt, odd, type PMatch } from "@/lib/predict-data";
 
@@ -72,10 +72,12 @@ function OddsRow({ m }: { m: PMatch }) {
 }
 
 export default function PredictAdmin() {
-  const { matches, tickets, config, setConfig, setTicketStatus } = usePredict();
+  const { matches, tickets, config, setConfig, setTicketStatus, loadAll } = usePredict();
+  useEffect(() => loadAll(), [loadAll]);
   const [tab, setTab] = useState<Tab>("Tổng quan");
   const [filter, setFilter] = useState<"all" | "running" | "big">("all");
-  const [cfg, setCfgDraft] = useState(config);
+  const [draft, setCfgDraft] = useState<typeof config | null>(null);
+  const cfg = draft ?? config;
 
   const live = matches.filter((m) => m.status === "live");
   const all = [...tickets, ...SAMPLE];

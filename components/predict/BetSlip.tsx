@@ -5,7 +5,7 @@ import { usePredict } from "./PredictProvider";
 import { fmt, odd } from "@/lib/predict-data";
 
 export default function BetSlip() {
-  const { selection, clear, points, place } = usePredict();
+  const { selection, clear, points, place, user } = usePredict();
   const [stake, setStake] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -19,8 +19,8 @@ export default function BetSlip() {
     ) : null;
   }
 
-  function submit() {
-    const r = place(n);
+  async function submit() {
+    const r = await place(n);
     if (r.ok) {
       setStake("");
       setMsg({ ok: true, text: `Dự đoán thành công! Mã phiếu ${r.code}` });
@@ -53,6 +53,7 @@ export default function BetSlip() {
           <p className="text-xs text-slate-400">Điểm thắng dự kiến</p>
           <p className="font-black tabular-nums text-[#00C853]">{fmt(Math.round(n * selection.odd))}</p>
         </div>
+        {!user && <a href="/login" className="text-xs font-bold text-[#F59E0B] underline">Đăng nhập để dự đoán</a>}
         <button onClick={submit} className="rounded-lg bg-[#00C853] px-5 py-3 text-sm font-black text-black hover:brightness-110">DỰ ĐOÁN NGAY</button>
         {msg && !msg.ok && <p className="w-full text-xs font-bold text-[#EF4444]">{msg.text}</p>}
       </div>

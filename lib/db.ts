@@ -44,6 +44,19 @@ export function ensureUsersTable(sql: Sql): Promise<void> {
           last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `;
+      await sql`CREATE TABLE IF NOT EXISTS gf_predict_state (key TEXT PRIMARY KEY, data JSONB NOT NULL)`;
+      await sql`CREATE TABLE IF NOT EXISTS gf_predict_points (username TEXT PRIMARY KEY, points BIGINT NOT NULL)`;
+      await sql`
+        CREATE TABLE IF NOT EXISTS gf_predict_tickets (
+          code TEXT PRIMARY KEY,
+          username TEXT NOT NULL,
+          data JSONB NOT NULL,
+          stake BIGINT NOT NULL,
+          payout BIGINT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'running',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
     })().catch((error) => {
       ready = null;
       throw error;
