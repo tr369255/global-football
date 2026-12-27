@@ -39,10 +39,11 @@ export default function LoginPage() {
 
       setMessage("Đăng nhập thành công!");
 
+      const target = data.user?.role === "admin" ? "/admin" : "/system";
       setTimeout(() => {
-        router.push("/");
+        router.push(target);
         router.refresh();
-      }, 1000);
+      }, 800);
     } catch {
       setMessage("Không thể kết nối máy chủ. Vui lòng thử lại.");
     } finally {

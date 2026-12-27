@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentSession } from "@/lib/auth";
+import LogoutButton from "@/components/LogoutButton";
 
 export const instant = false;
 
@@ -29,9 +30,12 @@ export default async function AdminPage() {
             </p>
           </div>
 
-          <span className="rounded-full bg-emerald-400/10 px-4 py-2 text-sm font-bold text-emerald-400">
-            ADMIN
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="rounded-full bg-emerald-400/10 px-4 py-2 text-sm font-bold text-emerald-400">
+              ADMIN
+            </span>
+            <LogoutButton />
+          </div>
         </div>
       </header>
 

@@ -10,6 +10,9 @@ export type UserSession = {
 };
 
 export async function getCurrentSession(): Promise<UserSession | null> {
+  // Đọc cookie NGOÀI try/catch: nếu nuốt lỗi ở đây, Next sẽ prerender trang thành tĩnh
+  // (luôn coi như chưa đăng nhập) — nguyên nhân lỗi sau khi đăng nhập.
+  const cookieStore = await cookies();
   try {
     const secret = process.env.SESSION_SECRET;
 
@@ -17,7 +20,6 @@ export async function getCurrentSession(): Promise<UserSession | null> {
       return null;
     }
 
-    const cookieStore = await cookies();
     const sessionCookie = cookieStore.get("gf_session")?.value;
 
     if (!sessionCookie) {

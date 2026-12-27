@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentSession } from "@/lib/auth";
+import LogoutButton from "@/components/LogoutButton";
 
 export const instant = false;
 
@@ -13,6 +14,15 @@ const projects = [
     icon: "⚽",
     status: "Đang xây dựng",
     href: "/",
+    connected: true,
+  },
+  {
+    name: "LIVESCORE & TIN TỨC",
+    description: "Tỷ số trực tuyến, thống kê trận đấu và tin tức bóng đá.",
+    category: "THỂ THAO",
+    icon: "📊",
+    status: "Đã kết nối",
+    href: "/bongda",
     connected: true,
   },
   {
@@ -60,6 +70,20 @@ export default async function SystemPage() {
             <p className="font-semibold text-cyan-400">
               {session.username}
             </p>
+            <div className="mt-2 flex justify-end gap-2">
+              <Link href="/" className="rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/10">
+                Trang chủ
+              </Link>
+              <Link href="/bongda" className="rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/10">
+                Livescore
+              </Link>
+              {session.role === "admin" && (
+                <Link href="/admin" className="rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-cyan-400">
+                  Admin
+                </Link>
+              )}
+              <LogoutButton />
+            </div>
           </div>
         </div>
       </header>
@@ -80,17 +104,17 @@ export default async function SystemPage() {
         <div className="mb-8 grid gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-white/10 bg-slate-900 p-5">
             <p className="text-sm text-slate-400">Tổng số dự án</p>
-            <p className="mt-2 text-3xl font-black">03</p>
+            <p className="mt-2 text-3xl font-black">{String(projects.length).padStart(2, "0")}</p>
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-slate-900 p-5">
             <p className="text-sm text-slate-400">Đã kết nối</p>
-            <p className="mt-2 text-3xl font-black text-emerald-400">01</p>
+            <p className="mt-2 text-3xl font-black text-emerald-400">{String(projects.filter((p) => p.connected).length).padStart(2, "0")}</p>
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-slate-900 p-5">
             <p className="text-sm text-slate-400">Chờ kết nối</p>
-            <p className="mt-2 text-3xl font-black text-amber-400">02</p>
+            <p className="mt-2 text-3xl font-black text-amber-400">{String(projects.filter((p) => !p.connected).length).padStart(2, "0")}</p>
           </div>
         </div>
 

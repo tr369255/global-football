@@ -1,3 +1,6 @@
+import Link from "next/link";
+import AuthButtons from "@/components/AuthButtons";
+
 const leagues = [
   { name: "Premier League", country: "ANH", icon: "🏴", color: "border-purple-500" },
   { name: "La Liga", country: "TÂY BAN NHA", icon: "🇪🇸", color: "border-orange-500" },
@@ -30,32 +33,21 @@ export default function Home() {
 
       <header className="sticky top-0 z-50 border-b border-white/10 bg-[#0b1220]/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5">
-          <a href="/" className="text-2xl font-black tracking-tight">
+          <Link href="/" className="text-2xl font-black tracking-tight">
             <span className="text-green-400">GLOBAL</span> FOOTBALL
-          </a>
+          </Link>
 
           <nav className="flex flex-wrap items-center gap-5 text-sm font-semibold text-gray-300">
-            <a href="/" className="text-green-400">Trang chủ</a>
+            <Link href="/" className="text-green-400">Trang chủ</Link>
             <a href="#scores" className="hover:text-green-400">Tỷ số</a>
             <a href="#fixtures" className="hover:text-green-400">Lịch đấu</a>
             <a href="#leagues" className="hover:text-green-400">Giải đấu</a>
             <a href="#news" className="hover:text-green-400">Tin tức</a>
+            <Link href="/bongda" className="hover:text-green-400">Livescore</Link>
+            <Link href="/system" className="hover:text-green-400">Hệ thống</Link>
           </nav>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <a
-              href="/login"
-              className="rounded-lg border border-green-400 px-5 py-2.5 text-sm font-bold text-green-400 transition hover:bg-green-400/10"
-            >
-              ĐĂNG NHẬP
-            </a>
-            <a
-              href="/register"
-              className="rounded-lg bg-green-500 px-5 py-2.5 text-sm font-bold text-black transition hover:bg-green-400"
-            >
-              ĐĂNG KÝ
-            </a>
-          </div>
+          <AuthButtons />
         </div>
       </header>
 
@@ -76,7 +68,7 @@ export default function Home() {
               từ những giải đấu hàng đầu thế giới.
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
-              <a href="#scores" className="rounded-lg bg-green-500 px-6 py-3 font-bold text-black transition hover:bg-green-400">
+              <a href="/bongda" className="rounded-lg bg-green-500 px-6 py-3 font-bold text-black transition hover:bg-green-400">
                 Xem trận đấu
               </a>
               <a href="#news" className="rounded-lg border border-white/20 px-6 py-3 font-bold hover:bg-white/10">

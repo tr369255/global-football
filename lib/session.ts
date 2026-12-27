@@ -9,6 +9,7 @@ export type UserSession = {
 };
 
 export async function getSession(): Promise<UserSession | null> {
+  const cookieStore = await cookies();
   try {
     const sessionSecret = process.env.SESSION_SECRET;
 
@@ -16,7 +17,6 @@ export async function getSession(): Promise<UserSession | null> {
       return null;
     }
 
-    const cookieStore = await cookies();
     const token = cookieStore.get("gf_session")?.value;
 
     if (!token) return null;
