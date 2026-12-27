@@ -6,7 +6,9 @@ const ITEMS = [
   { href: "/admin", label: "Tổng quan", icon: "🏠", perm: "dashboard" },
   { href: "/admin/game", label: "Kèo & Dự đoán", icon: "🎯", perm: "dashboard" },
   { href: "/admin/members", label: "Thành viên", icon: "👥", perm: "members" },
-  { href: "/admin/members?tab=points", label: "Cộng / Trừ điểm", icon: "💰", perm: "members" },
+  { href: "/admin/points", label: "Cộng / Trừ điểm", icon: "💰", perm: "members" },
+  { href: "/admin/transactions", label: "Lịch sử giao dịch", icon: "🧾", perm: "members" },
+  { href: "/admin/bets", label: "Lịch sử đặt cược", icon: "🎟", perm: "members" },
   { href: "/admin/roles", label: "Vai trò & quyền", icon: "🛡", perm: "dashboard" },
   { href: "/admin/system", label: "Hệ thống", icon: "🌐", perm: "dashboard" },
 ];

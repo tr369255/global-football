@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { getDb, logTx } from "@/lib/db";
 import { DEFAULT_CFG, getPoints, getState } from "@/lib/predict-server";
 
 type Sel = { matchId: string; match: string; market: string; pick: string; odd: number; key: string };
@@ -25,5 +25,6 @@ export async function POST(request: Request) {
   const code = `#${Math.floor(1000 + Math.random() * 9000)}${Date.now().toString().slice(-2)}`;
   const payout = Math.round(stake * Number(sel.odd));
   await sql`INSERT INTO gf_predict_tickets (code, username, data, stake, payout) VALUES (${code}, ${session.username}, ${JSON.stringify(sel)}::jsonb, ${stake}, ${payout})`;
+  await logTx(sql, { username: session.username, amount: -stake, balance: Number(upd[0].points), kind: "bet", note: `Đặt phiếu ${code} • ${sel.match} • ${sel.pick}` });
   return NextResponse.json({ ok: true, code, points: Number(upd[0].points) });
 }

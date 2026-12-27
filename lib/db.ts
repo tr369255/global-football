@@ -57,6 +57,19 @@ export function ensureUsersTable(sql: Sql): Promise<void> {
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS gf_points_tx (
+          id SERIAL PRIMARY KEY,
+          username TEXT NOT NULL,
+          amount BIGINT NOT NULL,
+          balance BIGINT,
+          kind TEXT NOT NULL,
+          note TEXT,
+          actor TEXT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+      await sql`CREATE INDEX IF NOT EXISTS gf_points_tx_user ON gf_points_tx (username, created_at DESC)`;
     })().catch((error) => {
       ready = null;
       throw error;
@@ -79,5 +92,14 @@ export async function logAdmin(sql: Sql, actor: string, action: string) {
     await sql`INSERT INTO gf_admin_logs (actor, action) VALUES (${actor}, ${action})`;
   } catch {
     /* không chặn thao tác chính */
+  }
+}
+
+/** Ghi lịch sử giao dịch điểm ảo (không chặn thao tác chính). kind: admin_add | admin_sub | reset | bet | payout | refund */
+export async function logTx(sql: Sql, t: { username: string; amount: number; balance?: number | null; kind: string; note?: string; actor?: string }) {
+  try {
+    await sql`INSERT INTO gf_points_tx (username, amount, balance, kind, note, actor) VALUES (${t.username}, ${t.amount}, ${t.balance ?? null}, ${t.kind}, ${t.note ?? null}, ${t.actor ?? null})`;
+  } catch {
+    /* bỏ qua */
   }
 }

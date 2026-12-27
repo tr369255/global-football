@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
-import { getDb, logAdmin } from "@/lib/db";
+import { getDb, logAdmin, logTx } from "@/lib/db";
 import { DEFAULT_CFG, getState, setState } from "@/lib/predict-server";
 
 type Body = { action?: string; id?: string; data?: Record<string, unknown>; code?: string; status?: string; config?: { maxStake?: number; open?: boolean } };
@@ -24,7 +24,8 @@ export async function POST(request: Request) {
     const r = await sql`UPDATE gf_predict_tickets SET status = ${b.status} WHERE code = ${b.code} AND status = 'running' RETURNING username, stake, payout`;
     if (!r.length) return NextResponse.json({ error: "Phiếu không còn ở trạng thái đang chạy." }, { status: 400 });
     const add = b.status === "paid" ? Number(r[0].payout) : Number(r[0].stake);
-    await sql`UPDATE gf_predict_points SET points = points + ${add} WHERE username = ${r[0].username as string}`;
+    const bal = await sql`UPDATE gf_predict_points SET points = points + ${add} WHERE username = ${r[0].username as string} RETURNING points`;
+    await logTx(sql, { username: r[0].username as string, amount: add, balance: bal.length ? Number(bal[0].points) : null, kind: b.status === "paid" ? "payout" : "refund", note: `${b.status === "paid" ? "Trả thưởng" : "Hoàn điểm hủy"} phiếu ${b.code}`, actor: session.username });
     await logAdmin(sql, session.username, `${b.status === "paid" ? "Trả thưởng" : "Hủy"} phiếu ${b.code}`);
     return NextResponse.json({ ok: true });
   }

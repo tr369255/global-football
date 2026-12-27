@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
-import { getDb, logAdmin } from "@/lib/db";
+import { getDb, logAdmin, logTx } from "@/lib/db";
 import { isStaffRole, roleInfo } from "@/lib/roles";
 import { getPoints } from "@/lib/predict-server";
 
@@ -41,7 +41,9 @@ export async function POST(request: Request) {
     if (session.staffRole !== "super_admin") return NextResponse.json({ message: "Chỉ Super Admin được đặt lại điểm." }, { status: 403 });
     const db = await getDb();
     if (!db) return NextResponse.json({ message: "Chưa cấu hình cơ sở dữ liệu." }, { status: 500 });
+    const old = await db`SELECT username, points FROM gf_predict_points WHERE points <> 0`;
     const r = await db`UPDATE gf_predict_points SET points = 0 WHERE points <> 0 RETURNING username`;
+    for (const o of old) await logTx(db, { username: o.username as string, amount: -Number(o.points), balance: 0, kind: "reset", note: "Đưa tất cả điểm về 0", actor: session.username });
     await logAdmin(db, session.username, `Đặt lại điểm ảo của tất cả thành viên về 0 (${r.length} tài khoản)`);
     return NextResponse.json({ message: `Đã đưa ${r.length} tài khoản về 0 điểm` });
   }
@@ -58,6 +60,7 @@ export async function POST(request: Request) {
   await getPoints(sql, username); // tạo ví điểm nếu chưa có
   const r = await sql`UPDATE gf_predict_points SET points = GREATEST(0, points + ${amount}) WHERE username = ${username} RETURNING points`;
   const points = Number(r[0].points);
+  await logTx(sql, { username, amount, balance: points, kind: amount > 0 ? "admin_add" : "admin_sub", note: amount > 0 ? "Admin cộng điểm" : "Admin trừ điểm", actor: session.username });
   await logAdmin(sql, session.username, `${amount > 0 ? "Cộng" : "Trừ"} ${Math.abs(amount).toLocaleString("vi-VN")} điểm ảo cho ${username} (còn ${points.toLocaleString("vi-VN")})`);
   return NextResponse.json({ message: amount > 0 ? "Đã cộng điểm" : "Đã trừ điểm", points });
 }
