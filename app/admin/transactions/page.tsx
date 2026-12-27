@@ -20,8 +20,8 @@ type Row = { id: number; username: string; amount: string | number; balance: str
 
 export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ q?: string; kind?: string }> }) {
   const session = await getCurrentSession();
-  if (!session) redirect("/login?next=/admin/transactions");
-  if (!session.staffRole) redirect("/");
+  if (!session) redirect("/admin/login?next=/admin/transactions");
+  if (!session.staffRole) redirect("/admin/login?denied=1");
   if (!can(session.staffRole, "members")) redirect("/admin");
   const { q = "", kind = "" } = await searchParams;
   const like = `%${q.trim()}%`;

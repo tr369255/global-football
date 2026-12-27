@@ -28,7 +28,7 @@ function Kpi({ label, value, tone }: { label: string; value: string; tone: strin
   );
 }
 
-export default function PredictAdmin({ isSuper = false }: { isSuper?: boolean }) {
+export default function PredictAdmin({ isSuper = false, embedded = false }: { isSuper?: boolean; embedded?: boolean }) {
   const { matches, leagues, tickets, config, setConfig, setTicketStatus, loadAll, resetAll, importBackup } = usePredict();
   useEffect(() => loadAll(), [loadAll]);
   const [tab, setTab] = useState<Tab>("Trận đấu & Kèo");
@@ -73,10 +73,10 @@ export default function PredictAdmin({ isSuper = false }: { isSuper?: boolean })
   const mine = new Set(tickets.map((t) => t.code));
 
   return (
-    <div className="min-h-screen bg-[#0B111E] text-slate-100">
-      <header className="sticky top-0 z-30 border-b border-[#1E293B] bg-[#0B111E]/95 backdrop-blur">
+    <div className={embedded ? "text-slate-100" : "min-h-screen bg-[#0B111E] text-slate-100"}>
+      <header className={embedded ? "mb-4 rounded-xl border border-white/10 bg-[#111a2e]" : "sticky top-0 z-30 border-b border-[#1E293B] bg-[#0B111E]/95 backdrop-blur"}>
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <div className="flex items-center gap-2 font-black">
+          <div className={embedded ? "hidden" : "flex items-center gap-2 font-black"}>
             <span><span className="text-[#00C853]">GLOBAL</span> FOOTBALL • ADMIN SYSTEM</span>
             <span className="rounded bg-[#00C853] px-1.5 py-0.5 text-[10px] text-black">ADMIN</span>
           </div>
@@ -88,9 +88,8 @@ export default function PredictAdmin({ isSuper = false }: { isSuper?: boolean })
               </label>
             )}
             {isSuper && <button onClick={reset} className="flex items-center gap-1 rounded-lg border border-[#EF4444]/50 px-3 py-1.5 text-xs font-bold text-[#EF4444] hover:bg-[#EF4444]/10"><RotateCcw size={14} />Khôi phục mặc định</button>}
-            <ViewToggles />
-            <Link href="/admin" className="hidden rounded-lg border border-[#1E293B] px-3 py-1.5 text-sm text-slate-300 hover:text-white sm:block">Admin</Link>
-            <Link href="/" className="rounded-lg border border-[#1E293B] px-3 py-1.5 text-sm text-slate-300 hover:text-white">← Trang chủ</Link>
+            {!embedded && <ViewToggles />}
+            {!embedded && <Link href="/admin" className="rounded-lg border border-[#1E293B] px-3 py-1.5 text-sm text-slate-300 hover:text-white">Admin</Link>}
           </div>
         </div>
         <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 pb-2">
@@ -100,7 +99,7 @@ export default function PredictAdmin({ isSuper = false }: { isSuper?: boolean })
         </nav>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6">
+      <main className={embedded ? "space-y-6" : "mx-auto max-w-7xl space-y-6 px-4 py-6"}>
         <div className="grid gap-3 sm:grid-cols-3">
           <Kpi label="Tổng điểm dự đoán hôm nay" value={fmt(today)} tone="text-[#00C853]" />
           <Kpi label="Phiếu đang chạy" value={`${running} phiếu`} tone="text-[#F59E0B]" />

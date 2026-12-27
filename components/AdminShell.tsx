@@ -14,12 +14,6 @@ const ITEMS = [
   { href: "/admin/roles", label: "Vai trò & quyền", icon: "🛡", perm: "dashboard" },
   { href: "/admin/system", label: "Hệ thống", icon: "🌐", perm: "dashboard" },
 ];
-const SITE = [
-  { href: "/live", label: "Tỷ số trực tiếp", icon: "⚡" },
-  { href: "/leagues", label: "Giải đấu", icon: "🏆" },
-  { href: "/news", label: "Tin tức", icon: "📰" },
-  { href: "/statistics", label: "Thống kê", icon: "📊" },
-];
 
 export default function AdminShell({ active, username, role, title, subtitle, actions, children }: {
   active: string; username: string; role: StaffRole; title: string; subtitle: string; actions?: React.ReactNode; children: React.ReactNode;
@@ -38,13 +32,6 @@ export default function AdminShell({ active, username, role, title, subtitle, ac
               <span>{i.icon}</span>{i.label}
             </Link>
           ))}
-          <div className="my-2 hidden border-t border-white/10 lg:block" />
-          <p className="hidden px-3 text-xs uppercase tracking-wider text-slate-500 lg:block">Website</p>
-          {SITE.map((i) => (
-            <Link key={i.href} href={i.href} className="flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm text-slate-400 hover:bg-white/5 hover:text-white">
-              <span>{i.icon}</span>{i.label}
-            </Link>
-          ))}
         </nav>
         <div className="hidden items-center gap-3 border-t border-white/10 px-5 py-4 lg:flex">
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-green-500 font-black text-black">{username.charAt(0)}</div>
@@ -53,13 +40,12 @@ export default function AdminShell({ active, username, role, title, subtitle, ac
       </aside>
       <div className="min-w-0 flex-1">
         <header className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-3">
-          <form action="/search" className="w-full max-w-sm">
-            <input name="q" placeholder="Tìm cầu thủ, đội bóng, tin tức..." className="w-full rounded-lg border border-white/10 bg-[#0f172a] px-4 py-2 text-sm outline-none focus:border-blue-500" />
-          </form>
+          <span className="text-sm font-bold text-slate-400">Khu vực quản trị</span>
           <div className="flex items-center gap-3">
             <ViewToggles />
+            <a href="/" target="_blank" rel="noopener noreferrer" className="hidden rounded-lg border border-white/10 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/10 sm:block">Xem trang web ↗</a>
             <span className={`hidden rounded-md border px-2 py-1 text-xs font-bold sm:inline ${info.color}`}>{info.name}</span>
-            <LogoutButton />
+            <LogoutButton to="/admin/login" />
           </div>
         </header>
         <main className="p-5 lg:p-7">

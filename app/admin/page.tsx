@@ -27,8 +27,8 @@ const LEVEL = {
 
 export default async function AdminDashboard() {
   const session = await getCurrentSession();
-  if (!session) redirect("/login?next=/admin");
-  if (!session.staffRole) redirect("/");
+  if (!session) redirect("/admin/login?next=/admin");
+  if (!session.staffRole) redirect("/admin/login?denied=1");
 
   const d = await loadDashboard();
   const live = liveMatches();

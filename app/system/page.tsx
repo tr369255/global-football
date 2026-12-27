@@ -6,6 +6,6 @@ export const instant = false;
 // Trang Hệ thống đã gộp vào Admin → Hệ thống.
 export default async function SystemPage() {
   const session = await getCurrentSession();
-  if (!session) redirect("/login?next=/admin/system");
+  if (!session) redirect("/admin/login?next=/admin/system");
   redirect(session.staffRole ? "/admin/system" : "/");
 }

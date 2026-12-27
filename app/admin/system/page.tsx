@@ -8,8 +8,8 @@ export const instant = false;
 
 export default async function AdminSystemPage() {
   const session = await getCurrentSession();
-  if (!session) redirect("/login?next=/admin/system");
-  if (!session.staffRole) redirect("/");
+  if (!session) redirect("/admin/login?next=/admin/system");
+  if (!session.staffRole) redirect("/admin/login?denied=1");
 
   return (
     <AdminShell active="/admin/system" username={session.username} role={session.staffRole} title="Hệ thống" subtitle="GLOBAL SYSTEM • Trung tâm quản lý các dự án">

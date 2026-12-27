@@ -18,8 +18,8 @@ type Row = { code: string; username: string; data: { match?: string; market?: st
 
 export default async function BetsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
   const session = await getCurrentSession();
-  if (!session) redirect("/login?next=/admin/bets");
-  if (!session.staffRole) redirect("/");
+  if (!session) redirect("/admin/login?next=/admin/bets");
+  if (!session.staffRole) redirect("/admin/login?denied=1");
   if (!can(session.staffRole, "members")) redirect("/admin");
   const { q = "", status = "" } = await searchParams;
   const like = `%${q.trim()}%`;

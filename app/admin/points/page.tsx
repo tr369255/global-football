@@ -15,8 +15,8 @@ type Row = { username: string; full_name: string; points: string | number | null
 
 export default async function PointsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const session = await getCurrentSession();
-  if (!session) redirect("/login?next=/admin/points");
-  if (!session.staffRole) redirect("/");
+  if (!session) redirect("/admin/login?next=/admin/points");
+  if (!session.staffRole) redirect("/admin/login?denied=1");
   if (!can(session.staffRole, "members")) redirect("/admin");
   const { q = "" } = await searchParams;
   const like = `%${q.trim()}%`;

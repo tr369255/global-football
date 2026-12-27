@@ -7,8 +7,8 @@ export const instant = false;
 
 export default async function RolesPage() {
   const session = await getCurrentSession();
-  if (!session) redirect("/login?next=/admin");
-  if (!session.staffRole) redirect("/");
+  if (!session) redirect("/admin/login?next=/admin");
+  if (!session.staffRole) redirect("/admin/login?denied=1");
   const perms = Object.keys(PERMISSION_LABELS);
   return (
     <AdminShell active="/admin/roles" username={session.username} role={session.staffRole} title="Vai trò & quyền hạn" subtitle="Ma trận phân quyền của khu vực quản trị">
