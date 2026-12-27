@@ -7,6 +7,7 @@ import { initialMatches, type PMatch } from "@/lib/predict-data";
 export const START_POINTS = 0; // Tài khoản mới bắt đầu 0 điểm; Admin cộng điểm thủ công.
 
 export type Selection = { matchId: string; match: string; market: string; pick: string; odd: number; key: string };
+export type BetKind = "single" | "acca" | "system";
 export type TicketStatus = "running" | "paid" | "cancelled";
 export type Ticket = { code: string; user?: string; selection: Selection; stake: number; payout: number; at: string; status?: TicketStatus };
 export type Override = Partial<Pick<PMatch, "odds" | "hdp" | "ou">> & { locked?: string | null };
@@ -17,12 +18,15 @@ type Ctx = {
   matches: PMatch[];
   points: number;
   tickets: Ticket[];
-  selection: Selection | null;
+  selections: Selection[];
   config: PredictConfig;
   select: (s: Selection) => void;
+  remove: (key: string) => void;
   clear: () => void;
+  slipOpen: boolean;
+  setSlipOpen: (v: boolean) => void;
   user: string | null;
-  place: (stake: number) => Promise<{ ok: true; code: string } | { ok: false; error: string }>;
+  placeBets: (kind: BetKind, bets: { legs: Selection[]; stake: number }[], label?: string) => Promise<{ ok: true; codes: string[]; points: number } | { ok: false; error: string }>;
   saveOdds: (id: string, o: Override) => Promise<void>;
   toggleLock: (id: string) => Promise<void>;
   setTicketStatus: (code: string, status: TicketStatus) => Promise<string | null>;
@@ -55,7 +59,8 @@ export default function PredictProvider({ children }: { children: React.ReactNod
   const [user, setUser] = useState<string | null>(null);
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [config, setCfg] = useState<PredictConfig>(DEFAULT_CFG);
-  const [selection, setSelection] = useState<Selection | null>(null);
+  const [selections, setSelections] = useState<Selection[]>([]);
+  const [slipOpen, setSlipOpen] = useState(false);
   const [all, setAll] = useState(false);
 
   // Dữ liệu dùng chung lưu trong cơ sở dữ liệu; tải lại mỗi 10 giây để mọi người thấy thay đổi của admin.
@@ -97,8 +102,10 @@ export default function PredictProvider({ children }: { children: React.ReactNod
   }, [all, refresh]);
 
   const matches = useMemo(() => applyOverrides(base, overrides), [base, overrides]);
-  const select = useCallback((s: Selection) => setSelection((cur) => (cur?.key === s.key ? null : s)), []);
-  const clear = useCallback(() => setSelection(null), []);
+  // Chọn kèo: bấm lại để bỏ; chọn kèo khác cùng trận thì thay bằng kèo mới nhất.
+  const select = useCallback((s: Selection) => setSelections((cur) => (cur.some((x) => x.key === s.key) ? cur.filter((x) => x.key !== s.key) : [...cur.filter((x) => x.matchId !== s.matchId), s].slice(-10))), []);
+  const remove = useCallback((key: string) => setSelections((cur) => cur.filter((x) => x.key !== key)), []);
+  const clear = useCallback(() => setSelections([]), []);
   const loadAll = useCallback(() => setAll(true), []);
 
   const post = useCallback(async (url: string, payload: unknown) => {
@@ -107,17 +114,17 @@ export default function PredictProvider({ children }: { children: React.ReactNod
     return { ok: r.ok, d };
   }, []);
 
-  const place = useCallback(
-    async (stake: number) => {
-      if (!selection) return { ok: false as const, error: "Chưa chọn cửa dự đoán." };
+  const placeBets = useCallback(
+    async (kind: BetKind, bets: { legs: Selection[]; stake: number }[], label?: string) => {
       if (!user) return { ok: false as const, error: "Đăng nhập để dự đoán." };
-      const { ok, d } = await post("/api/predict/ticket", { selection, stake });
+      if (!bets.length) return { ok: false as const, error: "Chưa chọn kèo." };
+      const { ok, d } = await post("/api/predict/ticket", { kind, label, bets: bets.map((b) => ({ stake: b.stake, legs: b.legs.map(({ key: _k, ...l }) => { void _k; return l; }) })) });
       if (!ok) return { ok: false as const, error: d.error ?? "Không gửi được phiếu." };
-      setSelection(null);
+      setSelections([]);
       await refresh(all);
-      return { ok: true as const, code: d.code as string };
+      return { ok: true as const, codes: (d.codes as string[]) ?? [], points: Number(d.points) };
     },
-    [selection, user, post, refresh, all],
+    [user, post, refresh, all],
   );
 
   const saveOdds = useCallback(async (id: string, o: Override) => { await post("/api/predict/admin", { action: "odds", id, data: o }); await refresh(all); }, [post, refresh, all]);
@@ -130,8 +137,8 @@ export default function PredictProvider({ children }: { children: React.ReactNod
   const setConfig = useCallback(async (c: PredictConfig) => { await post("/api/predict/admin", { action: "config", config: c }); await refresh(all); }, [post, refresh, all]);
 
   const value = useMemo(
-    () => ({ matches, points, user, tickets, selection, config, select, clear, place, saveOdds, toggleLock, setTicketStatus, setConfig, loadAll }),
-    [matches, points, user, tickets, selection, config, select, clear, place, saveOdds, toggleLock, setTicketStatus, setConfig, loadAll],
+    () => ({ matches, points, user, tickets, selections, config, select, remove, clear, slipOpen, setSlipOpen, placeBets, saveOdds, toggleLock, setTicketStatus, setConfig, loadAll }),
+    [matches, points, user, tickets, selections, config, select, remove, clear, slipOpen, placeBets, saveOdds, toggleLock, setTicketStatus, setConfig, loadAll],
   );
   return <C.Provider value={value}>{children}</C.Provider>;
 }

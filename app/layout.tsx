@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Geist_Mono } from "next/font/google";
 import PredictProvider from "@/components/predict/PredictProvider";
 import BetSlip from "@/components/predict/BetSlip";
+import BottomNav from "@/components/home/BottomNav";
 import "./globals.css";
 
 const inter = Inter({
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <PredictProvider>
           {children}
           <BetSlip />
+          <BottomNav />
         </PredictProvider>
       </body>
     </html>

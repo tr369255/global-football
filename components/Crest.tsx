@@ -8,8 +8,8 @@ export default function Crest({ team, size = 28, fallback, color }: { team: stri
     return <img src={src} alt="" width={size} height={size} loading="lazy" className="inline-block shrink-0 object-contain align-middle" style={{ width: size, height: size }} />;
   }
   return (
-    <span className="inline-flex shrink-0 items-center justify-center rounded-full text-[10px] font-black text-white ring-1 ring-white/20" style={{ width: size, height: size, background: color ?? "#334155" }}>
-      {fallback ?? team.slice(0, 3).toUpperCase()}
+    <span className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-black leading-none text-white ring-1 ring-white/20" style={{ width: size, height: size, background: color ?? "#334155", fontSize: Math.max(6, Math.round(size * (size < 20 ? 0.4 : 0.32))) }}>
+      {size < 20 ? (fallback ?? team).slice(0, 1) : (fallback ?? team.slice(0, 3).toUpperCase()).slice(0, 4)}
     </span>
   );
 }
