@@ -16,5 +16,5 @@ const BY_SHORT: Record<string, string> = {
 };
 export function crestUrl(slugOrShort: string): string | null {
   const id = BY_SLUG[slugOrShort] ?? BY_SLUG[BY_SHORT[slugOrShort] ?? ""];
-  return id ? `https://crests.football-data.org/${id}.png` : null;
+  return id ? `/crests/${id}.png` : null;
 }
