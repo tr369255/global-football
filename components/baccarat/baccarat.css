@@ -1,0 +1,1802 @@
+/* ───────────────────────── App shell ───────────────────────── */
+
+.bc-app {
+  --console-h: clamp(252px, 35vh, 308px);
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bgColor-inset);
+  color: var(--fgColor-default);
+  font-size: 13px;
+}
+
+.bc-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.bc-workspace {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  min-height: 0;
+  padding: 0 8px 8px;
+}
+
+.bc-tableColumn {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.bc-aside {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  width: 268px;
+  min-height: 0;
+}
+
+.bc-console {
+  display: grid;
+  flex: none;
+  grid-template-columns: 206px minmax(0, 1fr);
+  gap: 8px;
+  height: var(--console-h);
+  min-height: 0;
+}
+
+.bc-consoleRight {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.bc-spacer {
+  flex: 1;
+}
+
+.bc-srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ───────────────────────── Sidebar ───────────────────────── */
+
+.bc-sidebar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 6px 10px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  background: linear-gradient(180deg, var(--bgColor-default), var(--bgColor-inset));
+  border-right: 1px solid var(--borderColor-muted);
+}
+
+.bc-sidebar::-webkit-scrollbar {
+  display: none;
+}
+
+.bc-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--fgColor-attention);
+  text-align: center;
+}
+
+.bc-brandMark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--borderColor-attention-emphasis);
+  border-radius: var(--borderRadius-medium);
+  background: color-mix(in srgb, var(--bgColor-attention-emphasis) 45%, transparent);
+  box-shadow: inset 0 0 14px color-mix(in srgb, var(--fgColor-attention) 35%, transparent);
+}
+
+.bc-brandName {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+}
+
+.bc-brandSub {
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  color: var(--fgColor-muted);
+}
+
+.bc-profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.bc-avatarWrap {
+  position: relative;
+  display: inline-flex;
+  border-radius: var(--borderRadius-full);
+  box-shadow: 0 0 0 2px var(--borderColor-attention-emphasis);
+}
+
+.bc-avatarDot {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--bgColor-default);
+  border-radius: var(--borderRadius-full);
+  background: var(--bgColor-danger-emphasis);
+}
+
+.bc-playerId {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--fgColor-default);
+}
+
+.bc-balance {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 5px 2px 6px;
+  border: 1px solid var(--borderColor-muted);
+  border-radius: var(--borderRadius-medium);
+  background: var(--bgColor-muted);
+}
+
+.bc-balanceLabel {
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--fgColor-muted);
+  text-transform: uppercase;
+}
+
+.bc-balanceValue {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--fgColor-attention);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bc-refreshButton {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: var(--borderRadius-full);
+  background: transparent;
+  color: var(--fgColor-muted);
+  cursor: pointer;
+}
+
+.bc-refreshButton:hover {
+  color: var(--fgColor-default);
+  background: var(--bgColor-neutral-muted);
+}
+
+.bc-refreshButton:focus-visible {
+  outline: var(--focus-outline);
+}
+
+.bc-spinning {
+  animation: bc-spin 0.7s linear infinite;
+}
+
+.bc-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.bc-navButton {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  min-height: 42px;
+  padding: 5px 2px;
+  border: 1px solid var(--borderColor-muted);
+  border-radius: var(--borderRadius-medium);
+  background: linear-gradient(180deg, var(--bgColor-muted), var(--bgColor-default));
+  color: var(--fgColor-default);
+  font: inherit;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.bc-navButton:hover {
+  border-color: var(--borderColor-emphasis);
+  background: var(--bgColor-emphasis);
+}
+
+.bc-navButton:active {
+  transform: scale(0.98);
+}
+
+.bc-navButton:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 1px;
+}
+
+.bc-navActive {
+  border-color: var(--borderColor-success-emphasis);
+  background: linear-gradient(180deg, var(--bgColor-success-emphasis), color-mix(in srgb, var(--bgColor-success-emphasis) 65%, var(--bgColor-inset)));
+  color: var(--fgColor-onEmphasis);
+  box-shadow: var(--shadow-resting-small);
+}
+
+.bc-navHot {
+  color: var(--fgColor-attention);
+  border-color: var(--borderColor-attention-muted);
+}
+
+.bc-navRow {
+  flex-direction: row;
+  gap: 4px;
+  min-height: 32px;
+  font-size: 9.5px;
+}
+
+.bc-liveShow {
+  min-height: 54px;
+  padding: 0;
+  overflow: hidden;
+  border-color: var(--borderColor-done-emphasis);
+}
+
+.bc-liveShowImage {
+  z-index: 0;
+  object-fit: cover;
+  opacity: 0.9;
+}
+
+.bc-liveShowLabel {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  padding: 12px 2px 4px;
+  background: linear-gradient(to top, color-mix(in srgb, var(--bgColor-black) 88%, transparent), transparent);
+  color: var(--fgColor-onEmphasis);
+  font-size: 9px;
+  letter-spacing: 0.02em;
+}
+
+.bc-version {
+  margin-top: auto;
+  font-size: 9px;
+  color: var(--fgColor-muted);
+  white-space: nowrap;
+}
+
+/* ───────────────────────── Top bar ───────────────────────── */
+
+.bc-topBar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 50px;
+  padding: 0 12px 0 8px;
+}
+
+.bc-topBarLeft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bc-liveBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 2px 7px;
+  border: 1px solid var(--borderColor-danger-emphasis);
+  border-radius: var(--borderRadius-full);
+  background: var(--bgColor-danger-muted);
+  color: var(--fgColor-danger);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.bc-topBarTitle {
+  flex: none;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.bc-topBarMeta {
+  overflow: hidden;
+  color: var(--fgColor-muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bc-topBarRight {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ───────────────────────── Dealer stage ───────────────────────── */
+
+.bc-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--borderColor-muted);
+  border-radius: var(--borderRadius-large);
+  background: var(--bgColor-inset);
+  box-shadow: var(--shadow-resting-medium);
+}
+
+.bc-stage[data-fullscreen='true'] {
+  border-radius: 0;
+}
+
+.bc-stageImage {
+  object-fit: cover;
+  object-position: center 42%;
+}
+
+.bc-stageScrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--bgColor-inset) 55%, transparent) 0%,
+    transparent 24%,
+    transparent 58%,
+    color-mix(in srgb, var(--bgColor-inset) 90%, transparent) 100%
+  );
+  pointer-events: none;
+}
+
+.bc-stageTop {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  left: 12px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.bc-timerWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+}
+
+.bc-timer {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border: 1px solid var(--borderColor-muted);
+  border-radius: var(--borderRadius-full);
+  background: color-mix(in srgb, var(--bgColor-inset) 78%, transparent);
+  box-shadow: var(--shadow-resting-medium);
+}
+
+.bc-timer svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.bc-timerTrack {
+  stroke: var(--bgColor-neutral-muted);
+}
+
+.bc-timerProgress {
+  stroke: var(--fgColor-success);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.9s linear, stroke 0.3s ease;
+}
+
+.bc-timer[data-phase='dealing'] .bc-timerProgress {
+  stroke: var(--fgColor-attention);
+  transition: stroke 0.3s ease;
+}
+
+.bc-timer[data-phase='result'] .bc-timerProgress {
+  stroke: var(--fgColor-done);
+  transition: stroke 0.3s ease;
+}
+
+.bc-timerValue {
+  position: relative;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--fgColor-default);
+  font-variant-numeric: tabular-nums;
+}
+
+.bc-timerLabel {
+  padding: 2px 8px;
+  border-radius: var(--borderRadius-full);
+  background: color-mix(in srgb, var(--bgColor-inset) 80%, transparent);
+  color: var(--fgColor-success);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.bc-timerLabel[data-phase='dealing'] {
+  color: var(--fgColor-attention);
+}
+
+.bc-timerLabel[data-phase='result'] {
+  color: var(--fgColor-done);
+}
+
+.bc-stageTools {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.bc-tool {
+  display: inline-flex;
+  border: 1px solid var(--borderColor-muted);
+  border-radius: var(--borderRadius-full);
+  background: color-mix(in srgb, var(--bgColor-inset) 72%, transparent);
+  color: var(--fgColor-default);
+  box-shadow: var(--shadow-resting-small);
+}
+
+.bc-resultBanner {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 16px;
+  border-radius: var(--borderRadius-full);
+  color: var(--fgColor-onEmphasis);
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: var(--shadow-floating-small);
+  transform: translateX(-50%);
+  animation: bc-riseIn 0.32s ease-out both;
+}
+
+.bc-resultBanner[data-winner='player'] {
+  background: var(--bgColor-accent-emphasis);
+}
+
+.bc-resultBanner[data-winner='banker'] {
+  background: var(--bgColor-danger-emphasis);
+}
+
+.bc-resultBanner[data-winner='tie'] {
+  background: var(--bgColor-success-emphasis);
+}
+
+.bc-resultTitle {
+  font-size: 14px;
+  letter-spacing: 0.03em;
+}
+
+.bc-resultScore {
+  padding: 1px 8px;
+  border-radius: var(--borderRadius-full);
+  background: color-mix(in srgb, var(--bgColor-black) 28%, transparent);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bc-resultNet {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bc-dealingArea {
+  position: absolute;
+  bottom: 82px;
+  left: 16px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.bc-handSlot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 140px;
+  padding: 7px 10px 10px;
+  border: 1px solid color-mix(in srgb, var(--borderColor-muted) 85%, transparent);
+  border-top: 2px solid var(--borderColor-emphasis);
+  border-radius: var(--borderRadius-medium);
+  background: color-mix(in srgb, var(--bgColor-inset) 74%, transparent);
+  box-shadow: var(--shadow-resting-medium);
+  backdrop-filter: blur(6px);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.bc-handSlot[data-side='player'] {
+  border-top-color: var(--fgColor-accent);
+}
+
+.bc-handSlot[data-side='banker'] {
+  border-top-color: var(--fgColor-danger);
+}
+
+.bc-handSlot[data-result='win'] {
+  box-shadow: 0 0 0 2px var(--fgColor-attention), var(--shadow-resting-medium);
+}
+
+.bc-handSlot[data-result='tie'] {
+  box-shadow: 0 0 0 2px var(--fgColor-success), var(--shadow-resting-medium);
+}
+
+.bc-handSlot[data-result='lose'] {
+  opacity: 0.72;
+}
+
+.bc-handHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.bc-handName {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--fgColor-muted);
+}
+
+.bc-handTotal {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 5px;
+  border-radius: var(--borderRadius-full);
+  background: var(--bgColor-accent-emphasis);
+  color: var(--fgColor-onEmphasis);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.bc-handTotal[data-side='banker'] {
+  background: var(--bgColor-danger-emphasis);
+}
+
+.bc-handTotal[data-empty='true'] {
+  background: var(--bgColor-neutral-muted);
+  color: var(--fgColor-muted);
+}
+
+.bc-handCards {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 58px;
+}
+
+.bc-cardSlot {
+  width: 42px;
+  height: 58px;
+  border: 1px dashed color-mix(in srgb, var(--fgColor-muted) 55%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bgColor-inset) 35%, transparent);
+}
+
+.bc-card {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 42px;
+  height: 58px;
+  border-radius: 6px;
+  background: var(--bgColor-white);
+  color: var(--bgColor-black);
+  box-shadow: var(--shadow-resting-medium);
+  animation: bc-dealIn 0.36s ease-out both;
+}
+
+.bc-cardRed {
+  color: var(--bgColor-danger-emphasis);
+}
+
+.bc-cardCorner {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.bc-cardCorner span:last-child {
+  font-size: 10px;
+}
+
+.bc-cardPip {
+  position: absolute;
+  right: 4px;
+  bottom: 1px;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.bc-stageFooter {
+  position: absolute;
+  right: 16px;
+  bottom: 10px;
+  left: 16px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.bc-roomTitle {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 14px color-mix(in srgb, var(--bgColor-black) 85%, transparent);
+}
+
+.bc-roomTitle span {
+  color: var(--fgColor-attention);
+}
+
+.bc-roomMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 3px;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  color: color-mix(in srgb, var(--fgColor-default) 82%, transparent);
+}
+
+.bc-roomMeta li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.bc-stageHint {
+  padding: 3px 9px;
+  border: 1px solid var(--borderColor-muted);
+  border-radius: var(--borderRadius-full);
+  background: color-mix(in srgb, var(--bgColor-inset) 78%, transparent);
+  color: var(--fgColor-muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+/* ───────────────────────── Bead plate ───────────────────────── */
+
+.bc-beadPlate {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 10px;
+  border: 1px solid var(--borderColor-muted);
+  border-radius: var(--borderRadius-large);
+  background: var(--bgColor-muted);
+}
+
+.bc-beadStats {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
+.bc-statChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--borderRadius-full);
+  background: var(--bgColor-neutral-muted);
+  color: var(--fgColor-default);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.bc-statChip b {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.bc-statChip[data-tone='banker'] {
+  background: var(--bgColor-danger-emphasis);
+  color: var(--fgColor-onEmphasis);
+}
+
+.bc-statChip[data-tone='player'] {
+  background: var(--bgColor-accent-emphasis);
+  color: var(--fgColor-onEmphasis);
+}
+
+.bc-statChip[data-tone='tie'] {
+  background: var(--bgColor-success-emphasis);
+  color: var(--fgColor-onEmphasis);
+}
+
+.bc-beadRound {
+  margin-left: auto;
+  color: var(--fgColor-muted);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.bc-beadRound b {
+  color: var(--fgColor-attention);
+  font-variant-numeric: tabular-nums;
+}
+
+.bc-beadGrid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 2px;
+  margin: 0;
+  list-style: none;
+  border: 1px solid var(--borderColor-muted);
+  border-radius: var(--borderRadius-medium);
+  background: color-mix(in srgb, var(--bgColor-inset) 62%, transparent);
+}
+
+.bc-beadCell {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--borderRadius-full);
+}
+
+.bc-beadCell:hover {
+  background: var(--bgColor-neutral-muted);
+}
+
+.bc-beadLatest {
+  background: color-mix(in srgb, var(--fgColor-attention) 18%, transparent);
+}
+
+.bc-beadDot {
+  display: grid;
+  place-items: center;
+  width: 88%;
+  max-width: 24px;
+  aspect-ratio: 1;
+  border-radius: var(--borderRadius-full);
+  color: var(--fgColor-onEmphasis);
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.bc-beadDot[data-winner='banker'] {
+  background: var(--bgColor-danger-emphasis);
+}
+
+.bc-beadDot[data-winner='player'] {
+  background: var(--bgColor-accent-emphasis);
+}
+
+.bc-beadDot[data-winner='tie'] {
+  background: var(--bgColor-success-emphasis);
+}
+
+.bc-beadLatest .bc-beadDot {
+  box-shadow: 0 0 0 2px var(--fgColor-attention);
+}
+
+/* ───────────────────────── Betting grid ───────────────────────── */
+
+.bc-betPanel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+
+.bc-betRow {
+  display: grid;
+  gap: 5px;
+}
+
+.bc-betRowSide {
+  flex: none;
+  grid-template-columns: 1.05fr 1.1fr 1.1fr 1.45fr 1.1fr 1.1fr 0.95fr;
+  height: 76px;
+}
+
+.bc-betRowMain {
+  flex: 1;
+  grid-template-columns: 1fr 1.9fr 1.35fr 1.9fr 1fr;
+  min-height: 0;
+}
+
+.bc-spot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 5px 6px 17px;
+  overflow: hidden;
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-medium);
+  background: linear-gradient(180deg, var(--bgColor-emphasis), var(--bgColor-muted));
+  color: var(--fgColor-default);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.bc-spot:hover:not(:disabled) {
+  border-color: var(--fgColor-attention);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-resting-small);
+}
+
+.bc-spot:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.bc-spot:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 1px;
+}
+
+.bc-spot:disabled {
+  cursor: not-allowed;
+}
+
+.bc-spot:disabled:not([data-outcome]) {
+  filter: saturate(0.7) brightness(0.86);
+}
+
+.bc-spotLabel {
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.bc-spotOdds {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bc-betRowMain .bc-spot {
+  padding: 7px 8px 20px;
+}
+
+.bc-betRowMain .bc-spotLabel {
+  font-size: 12.5px;
+}
+
+.bc-betRowMain .bc-spotOdds {
+  font-size: 19px;
+}
+
+.bc-spotStake {
+  position: absolute;
+  right: 4px;
+  bottom: 3px;
+  left: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bc-chipDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--borderRadius-full);
+  background: var(--chip-color, var(--fgColor-attention));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--bgColor-black) 40%, transparent);
+}
+
+.bc-spotGain {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--bgColor-inset);
+  color: var(--fgColor-success);
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.bc-spot[data-tone='player'] {
+  border-color: var(--borderColor-accent-emphasis);
+  background: linear-gradient(180deg, var(--bgColor-accent-emphasis), color-mix(in srgb, var(--bgColor-accent-emphasis) 48%, var(--bgColor-inset)));
+  color: var(--fgColor-onEmphasis);
+}
+
+.bc-spot[data-tone='banker'] {
+  border-color: var(--borderColor-danger-emphasis);
+  background: linear-gradient(180deg, var(--bgColor-danger-emphasis), color-mix(in srgb, var(--bgColor-danger-emphasis) 48%, var(--bgColor-inset)));
+  color: var(--fgColor-onEmphasis);
+}
+
+.bc-spot[data-tone='tie'] {
+  border-color: var(--borderColor-success-emphasis);
+  background: linear-gradient(180deg, var(--bgColor-success-emphasis), color-mix(in srgb, var(--bgColor-success-emphasis) 48%, var(--bgColor-inset)));
+  color: var(--fgColor-onEmphasis);
+}
+
+.bc-spot[data-tone='gold'] {
+  border-color: var(--borderColor-attention-emphasis);
+  background: linear-gradient(180deg, var(--bgColor-attention-emphasis), color-mix(in srgb, var(--bgColor-attention-emphasis) 52%, var(--bgColor-inset)));
+  color: var(--fgColor-onEmphasis);
+}
+
+.bc-spot[data-tone='purple'] {
+  border-color: var(--borderColor-done-emphasis);
+  background: linear-gradient(180deg, var(--bgColor-done-emphasis), color-mix(in srgb, var(--bgColor-done-emphasis) 48%, var(--bgColor-inset)));
+  color: var(--fgColor-onEmphasis);
+}
+
+.bc-spot.bc-spotDragon {
+  border-color: var(--borderColor-default);
+  background: linear-gradient(180deg, var(--bgColor-emphasis), var(--bgColor-muted));
+  color: var(--fgColor-default);
+}
+
+.bc-spot.bc-spotDragon[data-tone='player'] {
+  border-color: var(--borderColor-accent-emphasis);
+  box-shadow: inset 0 2px 0 var(--fgColor-accent);
+}
+
+.bc-spot.bc-spotDragon[data-tone='banker'] {
+  border-color: var(--borderColor-danger-emphasis);
+  box-shadow: inset 0 2px 0 var(--fgColor-danger);
+}
+
+.bc-spot[data-outcome='win'] {
+  box-shadow: 0 0 0 2px var(--fgColor-success), 0 0 18px color-mix(in srgb, var(--fgColor-success) 42%, transparent);
+}
+
+.bc-spot[data-outcome='push'] {
+  box-shadow: 0 0 0 2px var(--fgColor-attention);
+}
+
+.bc-spot[data-outcome='lose'] {
+  filter: saturate(0.42) brightness(0.66);
+}
+
+/* ───────────────────────── Chip tray ───────────────────────── */
+
+.bc-tray {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--borderColor-muted);
+  border-radius: var(--borderRadius-large);
+  background: var(--bgColor-muted);
+}
+
+.bc-chips {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.bc-chipButton {
+  display: inline-flex;
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: var(--borderRadius-full);
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.bc-chipButton:hover {
+  transform: translateY(-2px);
+}
+
+.bc-chipButton[aria-pressed='true'] {
+  border-color: var(--fgColor-attention);
+  transform: translateY(-3px);
+}
+
+.bc-chipButton:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 2px;
+}
+
+.bc-chip {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 3px dashed color-mix(in srgb, var(--bgColor-white) 62%, transparent);
+  border-radius: var(--borderRadius-full);
+  background: var(--chip-color);
+  color: var(--fgColor-onEmphasis);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bgColor-black) 22%, transparent), var(--shadow-resting-small);
+}
+
+.bc-chip[data-tone='neutral'] {
+  --chip-color: var(--bgColor-neutral-emphasis);
+}
+
+.bc-chip[data-tone='tie'] {
+  --chip-color: var(--bgColor-success-emphasis);
+}
+
+.bc-chip[data-tone='player'] {
+  --chip-color: var(--bgColor-accent-emphasis);
+}
+
+.bc-chip[data-tone='gold'] {
+  --chip-color: var(--bgColor-attention-emphasis);
+}
+
+.bc-chip[data-tone='purple'] {
+  --chip-color: var(--bgColor-done-emphasis);
+}
+
+.bc-chip[data-tone='banker'] {
+  --chip-color: var(--bgColor-danger-emphasis);
+}
+
+.bc-trayActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bc-totalStake {
+  color: var(--fgColor-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.bc-totalStake b {
+  color: var(--fgColor-attention);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────────────────────── Panels (slips + roads) ───────────────────────── */
+
+.bc-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--borderColor-muted);
+  border-radius: var(--borderRadius-large);
+  background: var(--bgColor-muted);
+}
+
+.bc-panelHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px 7px 10px;
+  border-bottom: 1px solid var(--borderColor-muted);
+  background: linear-gradient(180deg, var(--bgColor-emphasis), var(--bgColor-muted));
+}
+
+.bc-panelTitle {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.bc-panelSub {
+  overflow: hidden;
+  color: var(--fgColor-muted);
+  font-size: 10px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bc-panelFoot {
+  flex: none;
+  padding: 7px 10px 8px;
+  border-top: 1px solid var(--borderColor-muted);
+  color: var(--fgColor-muted);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+/* Slips */
+
+.bc-slipList {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 8px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.bc-slip {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 8px 6px;
+  border: 1px solid var(--borderColor-muted);
+  border-radius: var(--borderRadius-medium);
+  background: var(--bgColor-default);
+}
+
+.bc-slipHead {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.bc-slipCode {
+  letter-spacing: 0.04em;
+}
+
+.bc-slipBadge {
+  padding: 1px 6px;
+  border-radius: var(--borderRadius-full);
+  color: var(--fgColor-onEmphasis);
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.bc-slipBadge[data-side='player'] {
+  background: var(--bgColor-success-emphasis);
+}
+
+.bc-slipBadge[data-side='banker'] {
+  background: var(--bgColor-done-emphasis);
+}
+
+.bc-slipLosses {
+  display: inline-flex;
+  justify-content: center;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: var(--borderRadius-full);
+  background: var(--bgColor-danger-emphasis);
+  color: var(--fgColor-onEmphasis);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 16px;
+}
+
+.bc-slipMeta {
+  overflow: hidden;
+  color: var(--fgColor-muted);
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bc-slipButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-top: 1px;
+}
+
+.bc-quickBet {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--borderRadius-medium);
+  color: var(--fgColor-onEmphasis);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+}
+
+.bc-quickBet small {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.92;
+}
+
+.bc-quickBet[data-side='player'] {
+  background: var(--bgColor-accent-emphasis);
+}
+
+.bc-quickBet[data-side='banker'] {
+  background: var(--bgColor-danger-emphasis);
+}
+
+.bc-quickBet[data-active='true'] {
+  box-shadow: 0 0 0 2px var(--fgColor-attention);
+}
+
+.bc-quickBet:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.bc-quickBet:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.bc-quickBet:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 1px;
+}
+
+.bc-quickBet:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.bc-slipFoot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 1px;
+  color: var(--fgColor-muted);
+  font-size: 10px;
+}
+
+.bc-slipAutoLabel {
+  line-height: 1.2;
+}
+
+.bc-slipStake {
+  margin-left: auto;
+  color: var(--fgColor-attention);
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Roads */
+
+.bc-roads {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 5px;
+  height: var(--console-h);
+  padding: 7px 9px 8px;
+  overflow: hidden;
+  border: 1px solid var(--borderColor-muted);
+  border-radius: var(--borderRadius-large);
+  background: var(--bgColor-muted);
+}
+
+.bc-roadsHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.bc-roadsDiamond {
+  color: var(--fgColor-attention);
+}
+
+.bc-roadsLegend {
+  display: inline-flex;
+  gap: 5px;
+  margin-left: auto;
+}
+
+.bc-legendDot {
+  width: 9px;
+  height: 9px;
+  border: 2px solid currentColor;
+  border-radius: var(--borderRadius-full);
+}
+
+.bc-legendDot[data-tone='banker'] {
+  color: var(--fgColor-danger);
+}
+
+.bc-legendDot[data-tone='player'] {
+  color: var(--fgColor-accent);
+}
+
+.bc-legendDot[data-tone='tie'] {
+  color: var(--fgColor-success);
+}
+
+.bc-roadSection {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bc-roadSectionFill {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.bc-roadSectionFill .bc-roadGrid {
+  flex: 1;
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+  min-height: 0;
+}
+
+.bc-roadLabel {
+  color: var(--fgColor-muted);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.bc-roadGrid {
+  display: grid;
+  gap: 1px;
+  padding: 2px;
+  overflow: hidden;
+  border: 1px solid var(--borderColor-muted);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bgColor-inset) 62%, transparent);
+}
+
+.bc-derivedRow {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.bc-roadSpot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--fgColor-muted);
+}
+
+.bc-roadSpot[data-winner='banker'] {
+  color: var(--fgColor-danger);
+}
+
+.bc-roadSpot[data-winner='player'] {
+  color: var(--fgColor-accent);
+}
+
+.bc-roadDot {
+  width: 11px;
+  height: 11px;
+  border: 2px solid currentColor;
+  border-radius: var(--borderRadius-full);
+}
+
+.bc-roadSpot[data-latest='true'] .bc-roadDot {
+  box-shadow: 0 0 0 2px var(--fgColor-attention);
+}
+
+.bc-tieMark {
+  position: absolute;
+  width: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--fgColor-success);
+  transform: rotate(-42deg);
+}
+
+.bc-roadTail {
+  position: absolute;
+  top: -1px;
+  right: 0;
+  color: var(--fgColor-attention);
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.bc-miniSpot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--fgColor-danger);
+}
+
+.bc-miniSpot[data-mark='red'] {
+  color: var(--fgColor-danger);
+}
+
+.bc-miniSpot[data-mark='blue'] {
+  color: var(--fgColor-accent);
+}
+
+.bc-miniDot {
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--borderRadius-full);
+}
+
+.bc-miniSlash {
+  width: 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: rotate(-45deg);
+}
+
+.bc-miniSpot[data-latest='true'] .bc-miniDot {
+  box-shadow: 0 0 0 1.5px var(--fgColor-attention);
+}
+
+.bc-miniSpot[data-latest='true'] .bc-miniSlash {
+  box-shadow: 0 0 5px var(--fgColor-attention);
+}
+
+/* ───────────────────────── Rules dialog ───────────────────────── */
+
+.bc-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.bc-rules h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.bc-rules p {
+  margin: 0;
+  color: var(--fgColor-muted);
+}
+
+.bc-rules ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--fgColor-muted);
+}
+
+.bc-rulesTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.bc-rulesTable th,
+.bc-rulesTable td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--borderColor-muted);
+  text-align: left;
+  vertical-align: top;
+}
+
+.bc-rulesTable thead th {
+  color: var(--fgColor-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.bc-rulesTable tbody th {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.bc-rulesTable td:nth-child(2) {
+  color: var(--fgColor-attention);
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.bc-rulesTable td:nth-child(3) {
+  color: var(--fgColor-muted);
+}
+
+/* ───────────────────────── Toast ───────────────────────── */
+
+.bc-toastRegion {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  z-index: 60;
+  width: max-content;
+  max-width: min(560px, calc(100vw - 32px));
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: bc-riseIn 0.25s ease-out both;
+}
+
+.bc-toast {
+  box-shadow: var(--shadow-floating-small);
+}
+
+/* ───────────────────────── Motion ───────────────────────── */
+
+@keyframes bc-dealIn {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) rotate(-6deg) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bc-riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bc-resultBanner,
+.bc-toastRegion {
+  animation-name: bc-riseInCenter;
+}
+
+@keyframes bc-riseInCenter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes bc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bc-card,
+  .bc-resultBanner,
+  .bc-toastRegion {
+    animation: none;
+  }
+
+  .bc-timerProgress {
+    transition: none;
+  }
+
+  .bc-spinning {
+    animation: none;
+  }
+}
+
+/* ───────────────────────── Responsive ───────────────────────── */
+
+@media (max-height: 860px) {
+  .bc-app {
+    --console-h: clamp(240px, 33vh, 292px);
+  }
+
+  .bc-slipMeta {
+    display: none;
+  }
+
+  .bc-slip {
+    gap: 2px;
+    padding: 4px 7px 5px;
+  }
+
+  .bc-slipList {
+    gap: 5px;
+    padding: 6px;
+  }
+
+  .bc-roadDot {
+    width: 9px;
+    height: 9px;
+    border-width: 1.5px;
+  }
+
+  .bc-tieMark {
+    width: 9px;
+  }
+}
+
+@media (max-width: 1240px) {
+  .bc-aside {
+    width: 244px;
+  }
+
+  .bc-chip {
+    width: 33px;
+    height: 33px;
+    font-size: 10px;
+  }
+
+  .bc-totalStake {
+    display: none;
+  }
+}
+
+@media (max-width: 1040px) {
+  .bc-aside {
+    display: none;
+  }
+
+  .bc-topBarMeta {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .bc-app {
+    --console-h: clamp(230px, 40vh, 280px);
+    grid-template-columns: 68px minmax(0, 1fr);
+  }
+
+  .bc-sidebar {
+    padding: 8px 4px;
+  }
+
+  .bc-console {
+    grid-template-columns: 1fr;
+  }
+
+  .bc-beadPlate {
+    display: none;
+  }
+
+  .bc-betRowMain .bc-spotOdds {
+    font-size: 15px;
+  }
+
+  .bc-dealingArea {
+    bottom: 76px;
+    left: 10px;
+    gap: 6px;
+  }
+
+  .bc-handSlot {
+    min-width: 0;
+    padding: 6px 7px 8px;
+  }
+
+  .bc-card,
+  .bc-cardSlot {
+    width: 34px;
+    height: 48px;
+  }
+
+  .bc-cardPip {
+    font-size: 17px;
+  }
+
+  .bc-stageHint {
+    display: none;
+  }
+}
