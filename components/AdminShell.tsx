@@ -4,6 +4,7 @@ import { can, roleInfo, type StaffRole } from "@/lib/roles";
 
 const ITEMS = [
   { href: "/admin", label: "Tổng quan", icon: "🏠", perm: "dashboard" },
+  { href: "/admin/game", label: "Kèo & Dự đoán", icon: "🎯", perm: "dashboard" },
   { href: "/admin/members", label: "Thành viên", icon: "👥", perm: "members" },
   { href: "/admin/roles", label: "Vai trò & quyền", icon: "🛡", perm: "dashboard" },
 ];
