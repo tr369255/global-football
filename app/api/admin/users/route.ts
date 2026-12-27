@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { getDb, logAdmin } from "@/lib/db";
 import { isStaffRole, roleInfo } from "@/lib/roles";
+import { getPoints } from "@/lib/predict-server";
+
+// Cộng / trừ điểm ảo cho thành viên. Điểm ảo miễn phí – không nạp, không rút, không quy đổi ra tiền.
+const MAX_ADJUST = 1_000_000_000;
 
 export async function PATCH(request: Request) {
   const session = await getCurrentSession();
@@ -25,4 +29,27 @@ export async function PATCH(request: Request) {
   await sql`UPDATE gf_users SET staff_role = ${role} WHERE id = ${id}`;
   await logAdmin(sql, session.username, `Đổi vai trò của ${username} thành ${role && isStaffRole(role) ? roleInfo(role).name : "Thành viên"}`);
   return NextResponse.json({ message: "Đã cập nhật vai trò. Thành viên cần đăng nhập lại để áp dụng." });
+}
+
+export async function POST(request: Request) {
+  const session = await getCurrentSession();
+  if (!session || (session.staffRole !== "super_admin" && session.staffRole !== "admin")) {
+    return NextResponse.json({ message: "Chỉ Super Admin hoặc Admin được cộng điểm." }, { status: 403 });
+  }
+  const body = (await request.json().catch(() => ({}))) as { username?: unknown; amount?: unknown };
+  const username = typeof body.username === "string" ? body.username.trim() : "";
+  const amount = Math.trunc(Number(body.amount));
+  if (!username || !Number.isFinite(amount) || amount === 0 || Math.abs(amount) > MAX_ADJUST) {
+    return NextResponse.json({ message: "Số điểm không hợp lệ." }, { status: 400 });
+  }
+  const sql = await getDb();
+  if (!sql) return NextResponse.json({ message: "Chưa cấu hình cơ sở dữ liệu." }, { status: 500 });
+  const exists = await sql`SELECT 1 FROM gf_users WHERE username = ${username} LIMIT 1`;
+  if (!exists.length) return NextResponse.json({ message: "Không tìm thấy thành viên." }, { status: 404 });
+
+  await getPoints(sql, username); // tạo ví điểm nếu chưa có
+  const r = await sql`UPDATE gf_predict_points SET points = GREATEST(0, points + ${amount}) WHERE username = ${username} RETURNING points`;
+  const points = Number(r[0].points);
+  await logAdmin(sql, session.username, `${amount > 0 ? "Cộng" : "Trừ"} ${Math.abs(amount).toLocaleString("vi-VN")} điểm ảo cho ${username} (còn ${points.toLocaleString("vi-VN")})`);
+  return NextResponse.json({ message: amount > 0 ? "Đã cộng điểm" : "Đã trừ điểm", points });
 }
