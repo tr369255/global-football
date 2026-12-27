@@ -1,7 +1,7 @@
 import type { NeonQueryFunction } from "@neondatabase/serverless";
 
 type Sql = NeonQueryFunction<false, false>;
-export const START_POINTS = 1_250_000;
+export const START_POINTS = 0; // Tài khoản mới bắt đầu 0 điểm; Admin cộng điểm thủ công.
 export const DEFAULT_CFG = { maxStake: 20_000_000, open: true };
 
 export async function getState<T>(sql: Sql, key: string, d: T): Promise<T> {

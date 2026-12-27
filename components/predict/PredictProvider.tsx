@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { initialMatches, type PMatch } from "@/lib/predict-data";
 
 // Điểm ảo miễn phí – không nạp, không rút, không quy đổi ra tiền.
-export const START_POINTS = 1_250_000;
+export const START_POINTS = 0; // Tài khoản mới bắt đầu 0 điểm; Admin cộng điểm thủ công.
 
 export type Selection = { matchId: string; match: string; market: string; pick: string; odd: number; key: string };
 export type TicketStatus = "running" | "paid" | "cancelled";
