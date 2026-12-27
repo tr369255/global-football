@@ -29,10 +29,12 @@ export default function SiteHeader() {
           <Link href="/" className="text-xl font-black tracking-tight">
             <span className="text-[#00C853]">GLOBAL</span> FOOTBALL
           </Link>
-          <div title="Điểm dự đoán miễn phí, không quy đổi ra tiền" className="flex items-center gap-2 rounded-lg border border-[#1E293B] bg-[#131C2E] px-3 py-1.5 text-sm">
-            <span>🪙</span>
-            {user ? (<><span className="font-bold tabular-nums text-[#00C853]">{fmt(points)}</span><span className="text-xs text-slate-400">điểm</span></>) : (<span className="text-xs text-slate-400">Đăng nhập nhận {fmt(1_250_000)} điểm</span>)}
-          </div>
+          {user && (
+            <div title="Điểm dự đoán miễn phí, không quy đổi ra tiền" className="flex items-center gap-2 rounded-lg border border-[#1E293B] bg-[#131C2E] px-3 py-1.5 text-sm">
+              <span>🪙</span>
+              <span className="font-bold tabular-nums text-[#00C853]">{fmt(points)}</span><span className="text-xs text-slate-400">điểm</span>
+            </div>
+          )}
         </div>
         <AuthButtons />
       </div>

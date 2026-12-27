@@ -19,6 +19,20 @@ export default function BetSlip() {
     ) : null;
   }
 
+  if (!user) {
+    return (
+      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-[#00C853]/40 bg-[#131C2E]">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 text-sm">
+          <span className="font-bold">Đăng nhập để tham gia dự đoán</span>
+          <div className="flex items-center gap-2">
+            <a href="/login" className="rounded-md bg-[#00C853] px-4 py-2 font-bold text-black">Đăng nhập</a>
+            <button onClick={clear} className="rounded-md border border-[#1E293B] px-2 py-1 text-slate-400 hover:text-white">✕</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   async function submit() {
     const r = await place(n);
     if (r.ok) {
