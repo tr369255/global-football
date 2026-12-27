@@ -1,10 +1,11 @@
 import Link from "next/link";
 import LogoutButton from "@/components/LogoutButton";
+import { ViewToggles } from "@/components/UiPrefs";
 import { can, roleInfo, type StaffRole } from "@/lib/roles";
 
 const ITEMS = [
   { href: "/admin", label: "Tổng quan", icon: "🏠", perm: "dashboard" },
-  { href: "/admin/game", label: "Kèo & Dự đoán", icon: "🎯", perm: "dashboard" },
+  { href: "/admin/game", label: "Trận đấu & Kèo", icon: "🎯", perm: "dashboard" },
   { href: "/admin/members", label: "Thành viên", icon: "👥", perm: "members" },
   { href: "/admin/points", label: "Cộng / Trừ điểm", icon: "💰", perm: "members" },
   { href: "/admin/transactions", label: "Lịch sử giao dịch", icon: "🧾", perm: "members" },
@@ -55,6 +56,7 @@ export default function AdminShell({ active, username, role, title, subtitle, ac
             <input name="q" placeholder="Tìm cầu thủ, đội bóng, tin tức..." className="w-full rounded-lg border border-white/10 bg-[#0f172a] px-4 py-2 text-sm outline-none focus:border-blue-500" />
           </form>
           <div className="flex items-center gap-3">
+            <ViewToggles />
             <span className={`hidden rounded-md border px-2 py-1 text-xs font-bold sm:inline ${info.color}`}>{info.name}</span>
             <LogoutButton />
           </div>

@@ -7,6 +7,7 @@ import AuthButtons from "@/components/AuthButtons";
 import { MENU } from "@/components/predict/SiteHeader";
 import { usePredict } from "@/components/predict/PredictProvider";
 import { fmt } from "@/lib/predict-data";
+import { ViewToggles } from "@/components/UiPrefs";
 
 export default function HomeHeader({ query, setQuery }: { query: string; setQuery: (q: string) => void }) {
   const { user, points } = usePredict();
@@ -20,6 +21,7 @@ export default function HomeHeader({ query, setQuery }: { query: string; setQuer
           <span className="leading-none"><span className="block text-sm font-black tracking-tight">GLOBAL</span><span className="block text-xs font-black text-[#10B981]">FOOTBALL</span></span>
         </Link>
         <div className="ml-auto flex items-center gap-1.5">
+          <ViewToggles />
           {user ? (
             <span title="Điểm ảo miễn phí – không nạp, không rút, không quy đổi" className="flex h-9 items-center gap-1.5 rounded-full border border-[#1E293B] bg-[#131A2A] px-3 text-sm">
               <Coins size={16} className="text-amber-400" /><b className="tabular-nums">{fmt(points)}</b><span className="text-xs text-slate-400">điểm</span>

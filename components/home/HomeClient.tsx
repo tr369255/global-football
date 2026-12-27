@@ -4,33 +4,23 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Radio } from "lucide-react";
 import { usePredict } from "@/components/predict/PredictProvider";
-import { LEAGUE_FILTERS, type LeagueKey } from "@/lib/predict-data";
+import LeagueSidebar, { filterMatches, type LeagueFilterState } from "@/components/predict/LeagueSidebar";
 import HomeHeader from "./HomeHeader";
 import LiveStrip from "./LiveStrip";
 import HomeMatchCard from "./HomeMatchCard";
 
-const STATUS_TABS = [
-  { k: "now", label: "Đang đá" },
-  { k: "finished", label: "Kết thúc" },
-] as const;
-
 export default function HomeClient() {
-  const { matches, user } = usePredict();
-  const [league, setLeague] = useState<"all" | LeagueKey>("all");
-  const [status, setStatus] = useState<(typeof STATUS_TABS)[number]["k"]>("now");
-  const [query, setQuery] = useState("");
+  const { matches, leagues, user } = usePredict();
+  const [f, setF] = useState<LeagueFilterState>({ league: "all", status: "all", query: "" });
+  const query = f.query;
+  const setQuery = (q: string) => setF((cur) => ({ ...cur, query: q }));
 
-  const list = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return matches
-      .filter((m) => (status === "now" ? m.status !== "finished" : m.status === "finished"))
-      .filter((m) => league === "all" || m.leagueKey === league)
-      .filter((m) => !q || `${m.home} ${m.away} ${m.league}`.toLowerCase().includes(q))
-      .sort((a, b) => (a.status === b.status ? (a.day ?? 0) - (b.day ?? 0) || (a.kickoff ?? "").localeCompare(b.kickoff ?? "") : a.status === "live" ? -1 : 1));
-  }, [matches, league, status, query]);
+  const list = useMemo(() => filterMatches(matches, f), [matches, f]);
+  const heading = f.status === "live" ? "Trận đang diễn ra" : f.status === "upcoming" ? "Trận sắp đá" : f.status === "finished" ? "Trận đã kết thúc" : "Tất cả trận đấu";
+  const leagueLabel = f.league === "all" ? "" : ` • ${leagues.find((l) => l.key === f.league)?.label ?? ""}`;
 
   const pick = (id: string) => {
-    setLeague("all"); setStatus("now"); setQuery("");
+    setF({ league: "all", status: "all", query: "" });
     setTimeout(() => document.getElementById(`match-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   };
 
@@ -50,27 +40,19 @@ export default function HomeClient() {
           <Link href={user ? "/predictions" : "/login"} className="flex h-10 shrink-0 items-center gap-0.5 rounded-lg bg-[#10B981] px-3 text-xs font-black text-black">{user ? "Xem" : "Đăng nhập"}<ChevronRight size={14} /></Link>
         </div>
 
-        {/* Bộ lọc giải đấu */}
-        <div className="-mx-3 mt-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none]">
-          {LEAGUE_FILTERS.map((f) => {
-            const on = league === f.key;
-            return (
-              <button key={f.key} onClick={() => setLeague(f.key)} className={`h-10 shrink-0 rounded-full border px-4 text-sm font-semibold transition ${on ? "border-[#10B981] bg-[#10B981] text-black" : "border-[#1E293B] bg-[#131A2A] text-slate-300"}`}>{f.label}</button>
-            );
-          })}
-        </div>
+        <div className="mt-3 flex flex-col gap-3 lg:flex-row lg:items-start">
+          <LeagueSidebar matches={matches} leagues={leagues} value={f} onChange={setF} />
 
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <h2 className="flex min-w-0 items-center gap-2 text-[13px] font-black leading-tight uppercase tracking-wide"><Radio size={16} className="text-[#EF4444]" />{status === "now" ? "Trận đang diễn ra & sắp đấu" : "Trận đã kết thúc"} ({list.length})</h2>
-          <div className="flex shrink-0 rounded-lg bg-[#131A2A] p-0.5 text-xs font-bold">
-            {STATUS_TABS.map((t) => <button key={t.k} onClick={() => setStatus(t.k)} className={`h-9 whitespace-nowrap rounded-md px-2.5 ${status === t.k ? "bg-[#1E293B] text-white" : "text-slate-400"}`}>{t.label}</button>)}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="flex min-w-0 items-center gap-2 text-[13px] font-black leading-tight uppercase tracking-wide"><Radio size={16} className="text-[#EF4444]" /><span className="truncate">{heading}{leagueLabel} ({list.length})</span></h2>
+            </div>
+            <div className="gf-grid mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {list.map((m) => <HomeMatchCard key={m.id} m={m} />)}
+            </div>
+            {!list.length && <p className="mt-3 rounded-2xl border border-dashed border-[#1E293B] p-8 text-center text-sm text-slate-400">Không có trận nào phù hợp.</p>}
           </div>
         </div>
-
-        <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {list.map((m) => <HomeMatchCard key={m.id} m={m} />)}
-        </div>
-        {!list.length && <p className="rounded-2xl border border-dashed border-[#1E293B] p-8 text-center text-sm text-slate-400">Không có trận nào phù hợp.</p>}
       </div>
     </>
   );

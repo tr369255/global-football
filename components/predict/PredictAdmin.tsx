@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePredict, type Ticket } from "./PredictProvider";
-import { fmt, odd, type PMatch } from "@/lib/predict-data";
+import { fmt, odd } from "@/lib/predict-data";
+import MatchManager from "./MatchManager";
+import { ViewToggles } from "@/components/UiPrefs";
 
 const TABS = ["Tổng quan", "Kèo & Trận", "Phiếu dự đoán", "Người dùng"] as const;
 type Tab = (typeof TABS)[number];
@@ -24,57 +26,10 @@ function Kpi({ label, value, tone }: { label: string; value: string; tone: strin
   );
 }
 
-function OddsRow({ m }: { m: PMatch }) {
-  const { saveOdds, toggleLock } = usePredict();
-  const [v, setV] = useState({ h: m.odds.home, d: m.odds.draw, a: m.odds.away, hl: m.hdp.line, hh: m.hdp.home, ha: m.hdp.away, ol: m.ou.line, oo: m.ou.over, ou: m.ou.under });
-  const [saved, setSaved] = useState(false);
-  const F = (k: keyof typeof v, label: string) => (
-    <label key={k} className="flex flex-col gap-1 text-[10px] font-bold text-slate-500">
-      {label}
-      <input
-        type="number"
-        step="0.01"
-        value={v[k]}
-        onChange={(e) => { setV({ ...v, [k]: Number(e.target.value) }); setSaved(false); }}
-        className="w-16 rounded border border-[#1E293B] bg-[#0B111E] px-1.5 py-1 text-xs tabular-nums text-white outline-none focus:border-[#00C853]"
-      />
-    </label>
-  );
-  return (
-    <div className={`rounded-xl border p-4 ${m.locked ? "border-[#EF4444]/50 bg-[#EF4444]/5" : "border-[#1E293B] bg-[#131C2E]"}`}>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span className="font-bold">
-          <span className="mr-2 rounded bg-[#00C853] px-1.5 py-0.5 text-xs text-black">{m.minute}&apos;</span>
-          {m.home} <span className="tabular-nums">{m.score[0]} - {m.score[1]}</span> {m.away}
-        </span>
-        {m.locked && <span className="text-xs font-bold text-[#F59E0B]">🔒 {m.locked}</span>}
-      </div>
-      <div className="flex flex-wrap items-end gap-2">
-        {F("h", "1")}{F("d", "X")}{F("a", "2")}
-        <span className="mx-1 h-8 w-px bg-[#1E293B]" />
-        {F("hl", "CHẤP")}{F("hh", "ĐỘI NHÀ")}{F("ha", "ĐỘI KHÁCH")}
-        <span className="mx-1 h-8 w-px bg-[#1E293B]" />
-        {F("ol", "T/X")}{F("oo", "TÀI")}{F("ou", "XỈU")}
-        <div className="ml-auto flex gap-2">
-          <button onClick={() => toggleLock(m.id)} className={`rounded-lg px-3 py-2 text-xs font-black ${m.locked ? "border border-[#1E293B] text-slate-300" : "bg-[#EF4444] text-white"}`}>
-            {m.locked ? "🔓 MỞ KÈO" : "🔒 KHÓA KÈO KHẨN CẤP"}
-          </button>
-          <button
-            onClick={() => { saveOdds(m.id, { odds: { home: v.h, draw: v.d, away: v.a }, hdp: { line: v.hl, home: v.hh, away: v.ha }, ou: { line: v.ol, over: v.oo, under: v.ou } }); setSaved(true); }}
-            className="rounded-lg bg-[#00C853] px-3 py-2 text-xs font-black text-black"
-          >
-            {saved ? "✓ Đã lưu" : "✓ Lưu tỷ lệ"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export default function PredictAdmin() {
+export default function PredictAdmin({ isSuper = false }: { isSuper?: boolean }) {
   const { matches, tickets, config, setConfig, setTicketStatus, loadAll } = usePredict();
   useEffect(() => loadAll(), [loadAll]);
-  const [tab, setTab] = useState<Tab>("Tổng quan");
+  const [tab, setTab] = useState<Tab>("Kèo & Trận");
   const [filter, setFilter] = useState<"all" | "running" | "big">("all");
   const [draft, setCfgDraft] = useState<typeof config | null>(null);
   const cfg = draft ?? config;
@@ -90,31 +45,41 @@ export default function PredictAdmin() {
   return (
     <div className="min-h-screen bg-[#0B111E] text-slate-100">
       <header className="sticky top-0 z-30 border-b border-[#1E293B] bg-[#0B111E]/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3">
           <div className="flex items-center gap-2 font-black">
             <span><span className="text-[#00C853]">GLOBAL</span> FOOTBALL • ADMIN SYSTEM</span>
             <span className="rounded bg-[#00C853] px-1.5 py-0.5 text-[10px] text-black">ADMIN</span>
           </div>
-          <Link href="/" className="rounded-lg border border-[#1E293B] px-3 py-1.5 text-sm text-slate-300 hover:text-white">← Về trang chủ</Link>
+          <div className="flex items-center gap-2">
+            <ViewToggles />
+            <Link href="/admin" className="hidden rounded-lg border border-[#1E293B] px-3 py-1.5 text-sm text-slate-300 hover:text-white sm:block">Admin</Link>
+            <Link href="/" className="rounded-lg border border-[#1E293B] px-3 py-1.5 text-sm text-slate-300 hover:text-white">← Trang chủ</Link>
+          </div>
         </div>
-        <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-2">
+        <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 pb-2">
           {TABS.map((t) => (
             <button key={t} onClick={() => setTab(t)} className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-bold ${tab === t ? "bg-[#00C853] text-black" : "text-slate-300 hover:bg-white/5"}`}>{t}</button>
           ))}
         </nav>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
+      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6">
         <div className="grid gap-3 sm:grid-cols-3">
           <Kpi label="Tổng điểm dự đoán hôm nay" value={fmt(today)} tone="text-[#00C853]" />
           <Kpi label="Phiếu đang chạy" value={`${running} phiếu`} tone="text-[#F59E0B]" />
           <Kpi label="Trận đang mở kèo" value={`${open} trận`} tone="text-white" />
         </div>
 
-        {(tab === "Tổng quan" || tab === "Kèo & Trận") && (
+        {tab === "Kèo & Trận" && (
           <section>
             <h2 className="mb-3 text-sm font-bold tracking-widest text-slate-400">QUẢN LÝ KÈO & TRẬN ĐẤU</h2>
-            <div className="space-y-3">{(tab === "Tổng quan" ? live.slice(0, 3) : live).map((m) => <OddsRow key={m.id} m={m} />)}</div>
+            <MatchManager isSuper={isSuper} />
+          </section>
+        )}
+        {tab === "Tổng quan" && (
+          <section className="flex flex-wrap items-center gap-3 rounded-xl border border-[#1E293B] bg-[#131C2E] p-4 text-sm">
+            <span className="text-slate-300"><b className="text-white">{matches.length}</b> trận • <b className="text-[#EF4444]">{live.length}</b> đang LIVE • sửa tỷ số, kèo, thêm/xóa trận ở tab Kèo &amp; Trận.</span>
+            <button onClick={() => setTab("Kèo & Trận")} className="ml-auto rounded-lg bg-[#00C853] px-3 py-2 text-xs font-black text-black">Mở quản lý trận</button>
           </section>
         )}
 

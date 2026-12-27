@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Geist_Mono } from "next/font/google";
 import PredictProvider from "@/components/predict/PredictProvider";
+import UiPrefsProvider, { UI_PREFS_SCRIPT } from "@/components/UiPrefs";
 import BetSlip from "@/components/predict/BetSlip";
 import BottomNav from "@/components/home/BottomNav";
 import "./globals.css";
@@ -32,13 +33,23 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="vi"
       className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
+      data-theme="dark"
+      data-view="desktop"
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: UI_PREFS_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col pb-28">
-        <PredictProvider>
-          {children}
-          <BetSlip />
-          <BottomNav />
-        </PredictProvider>
+        <UiPrefsProvider>
+          <PredictProvider>
+            <div className="gf-frame flex min-h-full flex-1 flex-col">
+              {children}
+              <BetSlip />
+              <BottomNav />
+            </div>
+          </PredictProvider>
+        </UiPrefsProvider>
       </body>
     </html>
   );
