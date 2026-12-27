@@ -5,7 +5,7 @@ import OddButton from "./OddButton";
 import Crest from "@/components/Crest";
 
 export default function LiveTicker() {
-  const { matches } = usePredict();
+  const { publicMatches: matches } = usePredict();
   const live = matches.filter((m) => m.status === "live");
   return (
     <div className="border-b border-[#1E293B] bg-[#0E1626]">

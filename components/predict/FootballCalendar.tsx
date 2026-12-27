@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { usePredict } from "./PredictProvider";
 import OddButton from "./OddButton";
-import { CALENDAR_DAYS, matchDay } from "@/lib/predict-data";
+import { CALENDAR_DAYS, extraCount, matchDay } from "@/lib/predict-data";
 import Crest from "@/components/Crest";
 
 export default function FootballCalendar() {
-  const { matches } = usePredict();
+  const { publicMatches: matches } = usePredict();
   const [day, setDay] = useState(0);
   const [bells, setBells] = useState<Record<string, boolean>>({});
   const list = matches.filter((m) => m.status === "upcoming" && matchDay(m) === day).sort((a, b) => (a.kickoff ?? "").localeCompare(b.kickoff ?? ""));
@@ -40,7 +40,7 @@ export default function FootballCalendar() {
               </div>
               <div className="flex items-center gap-2">
                 <button onClick={() => setBells((b) => ({ ...b, [m.id]: !b[m.id] }))} title="Nhắc lịch" className={`rounded-md border px-2 py-1 ${bells[m.id] ? "border-[#F59E0B] text-[#F59E0B]" : "border-[#1E293B] text-slate-400"}`}>🔔</button>
-                <span className="text-xs font-bold text-slate-400">+{m.extra}</span>
+                <span className="text-xs font-bold text-slate-400">+{extraCount(m)}</span>
               </div>
             </div>
           );

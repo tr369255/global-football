@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { getDb, logTx } from "@/lib/db";
-import { DEFAULT_CFG, getPoints, getState } from "@/lib/predict-server";
+import { DEFAULT_CFG, getPoints, getState, loadLeagues, loadMatches } from "@/lib/predict-server";
+import { currentOdd } from "@/lib/predict-data";
 
 // Đặt phiếu dự đoán bằng điểm ảo (miễn phí – không nạp, không rút, không quy đổi ra tiền).
 type Leg = { matchId: string; match: string; market: string; pick: string; odd: number };
@@ -45,6 +46,21 @@ export async function POST(request: Request) {
   if (bets.some((b) => b.stake > config.maxStake)) return NextResponse.json({ error: `Tối đa ${config.maxStake.toLocaleString("vi-VN")} điểm mỗi vé.` }, { status: 400 });
   const ov = await getState<Record<string, { locked?: string | null }>>(sql, "overrides", {});
   if (bets.some((b) => b.legs.some((l) => ov[l.matchId]?.locked))) return NextResponse.json({ error: "Có trận đang khóa kèo." }, { status: 400 });
+  // Kiểm tra từng kèo theo dữ liệu trên máy chủ: trận còn tồn tại, giải đang hiển thị, kèo không khóa; dùng tỷ lệ hiện hành.
+  const [allMatches, leagues] = await Promise.all([loadMatches(sql), loadLeagues(sql)]);
+  const hidden = new Set(leagues.filter((l) => l.hidden).map((l) => l.key));
+  for (const b of bets) {
+    for (const l of b.legs) {
+      const base = allMatches.find((x) => x.id === l.matchId);
+      const o0 = (ov[l.matchId] ?? {}) as Record<string, unknown>;
+      const m = base && { ...base, ...(o0.odds ? { odds: o0.odds } : {}), ...(o0.hdp ? { hdp: o0.hdp } : {}), ...(o0.ou ? { ou: o0.ou } : {}) } as typeof base;
+      if (!m || hidden.has(m.leagueKey)) return NextResponse.json({ error: `Trận ${l.match} không còn nhận dự đoán.` }, { status: 400 });
+      const o = currentOdd(m, l.market, l.pick);
+      if (o === "locked") return NextResponse.json({ error: `Kèo ${l.market} • ${l.pick} đang khóa.` }, { status: 400 });
+      if (o === null) return NextResponse.json({ error: `Kèo ${l.market} • ${l.pick} không còn tồn tại, vui lòng chọn lại.` }, { status: 400 });
+      l.odd = o;
+    }
+  }
 
   await getPoints(sql, session.username);
   const upd = await sql`UPDATE gf_predict_points SET points = points - ${total} WHERE username = ${session.username} AND points >= ${total} RETURNING points`;

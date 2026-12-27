@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronDown, Lock } from "lucide-react";
 import Crest from "@/components/Crest";
 import { usePredict } from "@/components/predict/PredictProvider";
-import { dayInfo, matchDay, extraMarkets, odd, type PMatch } from "@/lib/predict-data";
+import { dayInfo, matchDay, extraCount, getMarkets, odd, type PMatch } from "@/lib/predict-data";
 
 const sgn = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
@@ -29,13 +29,14 @@ export default function HomeMatchCard({ m }: { m: PMatch }) {
   const [open, setOpen] = useState(false);
   const lock = !!m.locked || m.status === "finished";
   const day = dayInfo(matchDay(m));
-  const row = (title: string, children: React.ReactNode) => (
-    <div className="grid grid-cols-[76px_1fr] items-center gap-2"><span className="text-xs font-semibold text-slate-400">{title}</span><div className="flex gap-1.5">{children}</div></div>
+  const L = m.mainLocks ?? {};
+  const row = (title: string, children: React.ReactNode, locked?: boolean) => (
+    <div className="grid grid-cols-[76px_1fr] items-center gap-2"><span className="flex items-center gap-1 text-xs font-semibold text-slate-400">{title}{locked && <Lock size={11} className="text-amber-400" />}</span><div className="flex gap-1.5">{children}</div></div>
   );
   return (
     <article id={`match-${m.id}`} className="relative scroll-mt-32 rounded-2xl border border-[#1E293B] bg-[#131A2A] p-3.5">
       <div className="flex items-center justify-between text-[11px] font-bold">
-        <span className="truncate tracking-wider text-slate-400">{m.league}</span>
+        <span className="flex min-w-0 items-center gap-1.5"><span className="truncate tracking-wider text-slate-400">{m.league}</span>{m.kind === "virtual" && <span className="shrink-0 rounded bg-violet-500/20 px-1.5 py-0.5 text-[10px] text-violet-300">ẢO 20&apos;</span>}</span>
         {m.status === "live" && <span className="flex items-center gap-1 rounded-md bg-[#EF4444]/15 px-2 py-0.5 text-[#EF4444]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#EF4444]" />LIVE <span className="animate-pulse tabular-nums">{m.minute}&apos;</span></span>}
         {m.status === "upcoming" && <span className="rounded-md bg-[#1E293B] px-2 py-0.5 text-slate-300">{day.label} {day.date}{m.kickoff ? ` • ${m.kickoff}` : ""}</span>}
         {m.status === "finished" && <span className="rounded-md bg-[#1E293B] px-2 py-0.5 text-slate-300">Kết thúc</span>}
@@ -49,30 +50,30 @@ export default function HomeMatchCard({ m }: { m: PMatch }) {
 
       <div className="space-y-1.5">
         {row("1X2", <>
-          <Odd m={m} disabled={lock} market="Kèo 1X2" pick={`${m.home} thắng`} label="1" value={m.odds.home} />
-          <Odd m={m} disabled={lock} market="Kèo 1X2" pick="Hòa" label="X" value={m.odds.draw} />
-          <Odd m={m} disabled={lock} market="Kèo 1X2" pick={`${m.away} thắng`} label="2" value={m.odds.away} />
-        </>)}
+          <Odd m={m} disabled={lock || !!L.x12} market="Kèo 1X2" pick={`${m.home} thắng`} label="1" value={m.odds.home} />
+          <Odd m={m} disabled={lock || !!L.x12} market="Kèo 1X2" pick="Hòa" label="X" value={m.odds.draw} />
+          <Odd m={m} disabled={lock || !!L.x12} market="Kèo 1X2" pick={`${m.away} thắng`} label="2" value={m.odds.away} />
+        </>, L.x12)}
         {row("Châu Á (HDP)", <>
-          <Odd m={m} disabled={lock} market="Kèo Châu Á" pick={`${m.home} ${sgn(m.hdp.line)}`} label={`${m.homeShort} ${sgn(m.hdp.line)}`} value={m.hdp.home} />
-          <Odd m={m} disabled={lock} market="Kèo Châu Á" pick={`${m.away} ${sgn(-m.hdp.line)}`} label={`${m.awayShort} ${sgn(-m.hdp.line)}`} value={m.hdp.away} />
-        </>)}
+          <Odd m={m} disabled={lock || !!L.hdp} market="Kèo Châu Á" pick={`${m.home} ${sgn(m.hdp.line)}`} label={`${m.homeShort} ${sgn(m.hdp.line)}`} value={m.hdp.home} />
+          <Odd m={m} disabled={lock || !!L.hdp} market="Kèo Châu Á" pick={`${m.away} ${sgn(-m.hdp.line)}`} label={`${m.awayShort} ${sgn(-m.hdp.line)}`} value={m.hdp.away} />
+        </>, L.hdp)}
         {row("Tài/Xỉu (O/U)", <>
-          <Odd m={m} disabled={lock} market="Tài/Xỉu" pick={`Tài ${m.ou.line}`} label={`Tài ${m.ou.line}`} value={m.ou.over} />
-          <Odd m={m} disabled={lock} market="Tài/Xỉu" pick={`Xỉu ${m.ou.line}`} label={`Xỉu ${m.ou.line}`} value={m.ou.under} />
-        </>)}
+          <Odd m={m} disabled={lock || !!L.ou} market="Tài/Xỉu" pick={`Tài ${m.ou.line}`} label={`Tài ${m.ou.line}`} value={m.ou.over} />
+          <Odd m={m} disabled={lock || !!L.ou} market="Tài/Xỉu" pick={`Xỉu ${m.ou.line}`} label={`Xỉu ${m.ou.line}`} value={m.ou.under} />
+        </>, L.ou)}
       </div>
 
       <button onClick={() => setOpen((o) => !o)} className="mt-2.5 flex h-10 w-full items-center justify-center gap-1 rounded-lg border border-[#1E293B] text-xs font-bold text-slate-300 active:bg-white/5">
-        {open ? "Thu gọn" : `+${m.extra} kèo phụ`} <ChevronDown size={14} className={open ? "rotate-180" : ""} />
+        {open ? "Thu gọn" : `+${extraCount(m)} kèo phụ`} <ChevronDown size={14} className={open ? "rotate-180" : ""} />
       </button>
       {open && (
         <div className="mt-2.5 space-y-2.5 border-t border-[#1E293B] pt-2.5">
-          {extraMarkets(m).map((g) => (
-            <div key={g.market}>
-              <p className="mb-1 text-xs font-semibold text-slate-400">{g.market}</p>
+          {getMarkets(m).map((g) => (
+            <div key={g.id}>
+              <p className="mb-1 flex items-center gap-1 text-xs font-semibold text-slate-400">{g.name}{g.locked && <Lock size={11} className="text-amber-400" />}</p>
               <div className={g.picks.length > 3 ? "grid grid-cols-4 gap-1.5" : "flex gap-1.5"}>
-                {g.picks.map((p) => <Odd key={p.label} m={m} disabled={lock} market={g.market} pick={p.label} label={p.label} value={p.odd} />)}
+                {g.picks.map((p) => <Odd key={p.id} m={m} disabled={lock || !!g.locked || !!p.locked} market={g.name} pick={p.label} label={p.label} value={p.odd} />)}
               </div>
             </div>
           ))}

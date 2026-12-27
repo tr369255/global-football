@@ -10,7 +10,7 @@ import LiveStrip from "./LiveStrip";
 import HomeMatchCard from "./HomeMatchCard";
 
 export default function HomeClient() {
-  const { matches, leagues, user } = usePredict();
+  const { publicMatches: matches, visibleLeagues: leagues, user } = usePredict();
   const [f, setF] = useState<LeagueFilterState>({ league: "all", status: "all", query: "" });
   const query = f.query;
   const setQuery = (q: string) => setF((cur) => ({ ...cur, query: q }));

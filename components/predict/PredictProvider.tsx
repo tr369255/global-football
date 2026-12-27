@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { initialMatches, mergeLeagues, type LeagueInfo, type PMatch } from "@/lib/predict-data";
+import { initialMatches, LEAGUES, mergeLeagues, type LeagueInfo, type PMatch } from "@/lib/predict-data";
 
 // Điểm ảo miễn phí – không nạp, không rút, không quy đổi ra tiền.
 export const START_POINTS = 0; // Tài khoản mới bắt đầu 0 điểm; Admin cộng điểm thủ công.
@@ -13,11 +13,14 @@ export type Ticket = { code: string; user?: string; selection: Selection; stake:
 export type Override = Partial<Pick<PMatch, "odds" | "hdp" | "ou">> & { locked?: string | null };
 export type PredictConfig = { maxStake: number; open: boolean };
 const SYNC_KEY = "gf_sync";
+const CACHE_KEY = "gf_data_cache";
 const DEFAULT_CFG: PredictConfig = { maxStake: 20_000_000, open: true };
 
 type Ctx = {
   matches: PMatch[];
-  leagues: LeagueInfo[];
+  leagues: LeagueInfo[]; // tất cả giải (kể cả giải đang ẩn) – dùng cho /admin
+  visibleLeagues: LeagueInfo[]; // giải đang hiển thị ngoài Trang chủ
+  publicMatches: PMatch[]; // trận thuộc giải đang hiển thị
   points: number;
   tickets: Ticket[];
   selections: Selection[];
@@ -37,6 +40,11 @@ type Ctx = {
   saveMatch: (m: PMatch) => Promise<string | null>;
   deleteMatch: (id: string) => Promise<string | null>;
   resetMatches: () => Promise<string | null>;
+  deleteMatches: (ids: string[]) => Promise<string | null>;
+  saveLeague: (l: LeagueInfo) => Promise<string | null>;
+  deleteLeague: (key: string) => Promise<string | null>;
+  resetAll: () => Promise<string | null>;
+  importBackup: (b: { matches: unknown; leagues: unknown }) => Promise<string | null>;
 };
 
 const C = createContext<Ctx | null>(null);
@@ -57,7 +65,7 @@ function applyOverrides(ms: PMatch[], ov: Record<string, Override>): PMatch[] {
 
 export default function PredictProvider({ children }: { children: React.ReactNode }) {
   const [base, setBase] = useState<PMatch[]>(initialMatches);
-  const [extraLeagues, setExtraLeagues] = useState<LeagueInfo[]>([]);
+  const [leagueList, setLeagueList] = useState<LeagueInfo[]>(LEAGUES);
   const [overrides, setOverrides] = useState<Record<string, Override>>({});
   const [points, setPoints] = useState(0);
   const [user, setUser] = useState<string | null>(null);
@@ -75,11 +83,22 @@ export default function PredictProvider({ children }: { children: React.ReactNod
       setOverrides(d.overrides ?? {});
       // Danh sách trận dùng chung do Admin quản lý (null = chưa chỉnh sửa, dùng dữ liệu mẫu).
       if (Array.isArray(d.matches)) setBase(d.matches as PMatch[]);
-      setExtraLeagues(Array.isArray(d.leagues) ? d.leagues : []);
+      if (Array.isArray(d.leagues) && d.leagues.length) setLeagueList(d.leagues as LeagueInfo[]);
+      // Bản sao trong localStorage để tải lại trang (F5) là có dữ liệu ngay.
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ matches: Array.isArray(d.matches) ? d.matches : null, leagues: d.leagues ?? null })); } catch {}
       setCfg({ ...DEFAULT_CFG, ...d.config });
       setUser(d.me?.username ?? null);
       setPoints(d.me?.points ?? 0);
       setTickets(d.tickets ?? []);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem(CACHE_KEY) ?? "null");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (Array.isArray(c?.matches)) setBase(c.matches);
+      if (Array.isArray(c?.leagues) && c.leagues.length) setLeagueList(c.leagues);
     } catch {}
   }, []);
 
@@ -97,7 +116,12 @@ export default function PredictProvider({ children }: { children: React.ReactNod
   }, [all, refresh]);
 
   const matches = useMemo(() => applyOverrides(base, overrides), [base, overrides]);
-  const leagues = useMemo(() => mergeLeagues(extraLeagues, base), [extraLeagues, base]);
+  const leagues = useMemo(() => mergeLeagues([], base, leagueList), [leagueList, base]);
+  const visibleLeagues = useMemo(() => leagues.filter((l) => !l.hidden), [leagues]);
+  const publicMatches = useMemo(() => {
+    const hidden = new Set(leagues.filter((l) => l.hidden).map((l) => l.key));
+    return matches.filter((m) => !hidden.has(m.leagueKey));
+  }, [matches, leagues]);
   // Chọn kèo: bấm lại để bỏ; chọn kèo khác cùng trận thì thay bằng kèo mới nhất.
   const select = useCallback((s: Selection) => setSelections((cur) => (cur.some((x) => x.key === s.key) ? cur.filter((x) => x.key !== s.key) : [...cur.filter((x) => x.matchId !== s.matchId), s].slice(-10))), []);
   const remove = useCallback((key: string) => setSelections((cur) => cur.filter((x) => x.key !== key)), []);
@@ -149,11 +173,32 @@ export default function PredictProvider({ children }: { children: React.ReactNod
     await refresh(all);
     return ok ? null : (d.error as string) ?? "Không khôi phục được.";
   }, [post, refresh, all]);
+  const act = useCallback(async (payload: Record<string, unknown>, fallback: string) => {
+    const { ok, d } = await post("/api/predict/admin", payload);
+    await refresh(all);
+    return ok ? null : (d.error as string) ?? fallback;
+  }, [post, refresh, all]);
+  const deleteMatches = useCallback(async (ids: string[]) => {
+    const set = new Set(ids);
+    setBase((cur) => cur.filter((x) => !set.has(x.id)));
+    return act({ action: "matches_delete", ids }, "Không xóa được.");
+  }, [act]);
+  const saveLeague = useCallback(async (l: LeagueInfo) => {
+    setLeagueList((cur) => (cur.some((x) => x.key === l.key) ? cur.map((x) => (x.key === l.key ? l : x)) : [...cur, l]));
+    return act({ action: "league_save", league: l }, "Không lưu được giải.");
+  }, [act]);
+  const deleteLeague = useCallback(async (key: string) => {
+    setLeagueList((cur) => cur.filter((x) => x.key !== key));
+    setBase((cur) => cur.filter((m) => m.leagueKey !== key));
+    return act({ action: "league_delete", key }, "Không xóa được giải.");
+  }, [act]);
+  const resetAll = useCallback(() => act({ action: "reset_all" }, "Không khôi phục được."), [act]);
+  const importBackup = useCallback((backup: { matches: unknown; leagues: unknown }) => act({ action: "import", backup }, "Không nhập được dữ liệu."), [act]);
   const setConfig = useCallback(async (c: PredictConfig) => { await post("/api/predict/admin", { action: "config", config: c }); await refresh(all); }, [post, refresh, all]);
 
   const value = useMemo(
-    () => ({ matches, leagues, points, user, tickets, selections, config, select, remove, clear, slipOpen, setSlipOpen, placeBets, saveOdds, toggleLock, setTicketStatus, setConfig, loadAll, saveMatch, deleteMatch, resetMatches }),
-    [matches, leagues, points, user, tickets, selections, config, select, remove, clear, slipOpen, placeBets, saveOdds, toggleLock, setTicketStatus, setConfig, loadAll, saveMatch, deleteMatch, resetMatches],
+    () => ({ matches, leagues, visibleLeagues, publicMatches, deleteMatches, saveLeague, deleteLeague, resetAll, importBackup, points, user, tickets, selections, config, select, remove, clear, slipOpen, setSlipOpen, placeBets, saveOdds, toggleLock, setTicketStatus, setConfig, loadAll, saveMatch, deleteMatch, resetMatches }),
+    [matches, leagues, visibleLeagues, publicMatches, deleteMatches, saveLeague, deleteLeague, resetAll, importBackup, points, user, tickets, selections, config, select, remove, clear, slipOpen, placeBets, saveOdds, toggleLock, setTicketStatus, setConfig, loadAll, saveMatch, deleteMatch, resetMatches],
   );
   return <C.Provider value={value}>{children}</C.Provider>;
 }

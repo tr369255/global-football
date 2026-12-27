@@ -28,35 +28,43 @@ export type PMatch = {
   ou: { line: number; over: number; under: number };
   extra: number;
   locked?: string;
+  kind?: "normal" | "virtual"; // trận thường 90 phút hoặc bóng đá ảo 20 phút
+  mainLocks?: { x12?: boolean; hdp?: boolean; ou?: boolean }; // khóa riêng từng kèo chính
+  markets?: Market[]; // kèo phụ do Admin chỉnh; không có thì dùng kèo phụ mặc định
 };
 
-export type LeagueInfo = { key: LeagueKey; label: string; name: string; group: string };
+export type MarketPick = { id: string; label: string; odd: number; locked?: boolean };
+export type Market = { id: string; name: string; locked?: boolean; picks: MarketPick[] };
+
+export type LeagueInfo = { key: LeagueKey; label: string; name: string; group: string; flag?: string; hidden?: boolean };
 
 /** Nhóm giải đấu theo thứ tự hiển thị trên thanh bên trái. */
-export const LEAGUE_GROUPS = ["Cúp Châu Âu", "Anh", "Tây Ban Nha, Ý, Đức, Pháp", "Việt Nam & Châu Á", "Quốc tế & Châu Mỹ", "Khác"] as const;
+export const LEAGUE_GROUPS = ["Cúp Châu Âu", "Anh", "Tây Ban Nha, Ý, Đức, Pháp", "Việt Nam & Châu Á", "Quốc tế & Châu Mỹ", "Bóng Đá Ảo 20 phút", "Khác"] as const;
+export const FLAGS = ["🇪🇺", "🏴󠁧󠁢󠁥󠁮󠁧󠁿", "🇪🇸", "🇮🇹", "🇩🇪", "🇫🇷", "🇻🇳", "🇸🇦", "🇯🇵", "🇰🇷", "🌏", "🌍", "🌎", "🇺🇸", "🇧🇷", "🇦🇷", "🇵🇹", "🇳🇱", "🇹🇭", "🇮🇩", "🏆", "⚽", "🎮"];
 
 export const LEAGUES: LeagueInfo[] = [
-  { key: "ucl", label: "Cúp C1 (UCL)", name: "UEFA CHAMPIONS LEAGUE", group: "Cúp Châu Âu" },
-  { key: "uel", label: "Europa League", name: "UEFA EUROPA LEAGUE", group: "Cúp Châu Âu" },
-  { key: "uecl", label: "Conference League", name: "UEFA CONFERENCE LEAGUE", group: "Cúp Châu Âu" },
-  { key: "epl", label: "Ngoại hạng Anh", name: "NGOẠI HẠNG ANH", group: "Anh" },
-  { key: "championship", label: "Hạng Nhất Anh", name: "HẠNG NHẤT ANH (CHAMPIONSHIP)", group: "Anh" },
-  { key: "facup", label: "FA Cup", name: "FA CUP", group: "Anh" },
-  { key: "laliga", label: "La Liga", name: "LA LIGA", group: "Tây Ban Nha, Ý, Đức, Pháp" },
-  { key: "seriea", label: "Serie A", name: "SERIE A", group: "Tây Ban Nha, Ý, Đức, Pháp" },
-  { key: "bundesliga", label: "Bundesliga", name: "BUNDESLIGA", group: "Tây Ban Nha, Ý, Đức, Pháp" },
-  { key: "ligue1", label: "Ligue 1", name: "LIGUE 1", group: "Tây Ban Nha, Ý, Đức, Pháp" },
-  { key: "vleague", label: "V-League 1", name: "V-LEAGUE 1", group: "Việt Nam & Châu Á" },
-  { key: "vncup", label: "Cúp Quốc Gia VN", name: "CÚP QUỐC GIA VIỆT NAM", group: "Việt Nam & Châu Á" },
-  { key: "afccl", label: "AFC Champions League", name: "AFC CHAMPIONS LEAGUE", group: "Việt Nam & Châu Á" },
-  { key: "asia", label: "Saudi Pro League", name: "SAUDI PRO LEAGUE", group: "Việt Nam & Châu Á" },
-  { key: "j1", label: "J1 League", name: "J1 LEAGUE", group: "Việt Nam & Châu Á" },
-  { key: "k1", label: "K League 1", name: "K LEAGUE 1", group: "Việt Nam & Châu Á" },
-  { key: "worldcup", label: "World Cup", name: "FIFA WORLD CUP", group: "Quốc tế & Châu Mỹ" },
-  { key: "aff", label: "ASEAN Cup (AFF Cup)", name: "ASEAN CUP (AFF CUP)", group: "Quốc tế & Châu Mỹ" },
-  { key: "unl", label: "UEFA Nations League", name: "UEFA NATIONS LEAGUE", group: "Quốc tế & Châu Mỹ" },
-  { key: "mls", label: "MLS", name: "MLS", group: "Quốc tế & Châu Mỹ" },
-  { key: "brasileirao", label: "Brasileirão", name: "BRASILEIRÃO", group: "Quốc tế & Châu Mỹ" },
+  { key: "ucl", label: "Cúp C1 (UCL)", name: "UEFA CHAMPIONS LEAGUE", group: "Cúp Châu Âu", flag: "🇪🇺" },
+  { key: "uel", label: "Europa League", name: "UEFA EUROPA LEAGUE", group: "Cúp Châu Âu", flag: "🇪🇺" },
+  { key: "uecl", label: "Conference League", name: "UEFA CONFERENCE LEAGUE", group: "Cúp Châu Âu", flag: "🇪🇺" },
+  { key: "epl", label: "Ngoại hạng Anh", name: "NGOẠI HẠNG ANH", group: "Anh", flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿" },
+  { key: "championship", label: "Hạng Nhất Anh", name: "HẠNG NHẤT ANH (CHAMPIONSHIP)", group: "Anh", flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿" },
+  { key: "facup", label: "FA Cup", name: "FA CUP", group: "Anh", flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿" },
+  { key: "laliga", label: "La Liga", name: "LA LIGA", group: "Tây Ban Nha, Ý, Đức, Pháp", flag: "🇪🇸" },
+  { key: "seriea", label: "Serie A", name: "SERIE A", group: "Tây Ban Nha, Ý, Đức, Pháp", flag: "🇮🇹" },
+  { key: "bundesliga", label: "Bundesliga", name: "BUNDESLIGA", group: "Tây Ban Nha, Ý, Đức, Pháp", flag: "🇩🇪" },
+  { key: "ligue1", label: "Ligue 1", name: "LIGUE 1", group: "Tây Ban Nha, Ý, Đức, Pháp", flag: "🇫🇷" },
+  { key: "vleague", label: "V-League 1", name: "V-LEAGUE 1", group: "Việt Nam & Châu Á", flag: "🇻🇳" },
+  { key: "vncup", label: "Cúp Quốc Gia VN", name: "CÚP QUỐC GIA VIỆT NAM", group: "Việt Nam & Châu Á", flag: "🇻🇳" },
+  { key: "afccl", label: "AFC Champions League", name: "AFC CHAMPIONS LEAGUE", group: "Việt Nam & Châu Á", flag: "🌏" },
+  { key: "asia", label: "Saudi Pro League", name: "SAUDI PRO LEAGUE", group: "Việt Nam & Châu Á", flag: "🇸🇦" },
+  { key: "j1", label: "J1 League", name: "J1 LEAGUE", group: "Việt Nam & Châu Á", flag: "🇯🇵" },
+  { key: "k1", label: "K League 1", name: "K LEAGUE 1", group: "Việt Nam & Châu Á", flag: "🇰🇷" },
+  { key: "worldcup", label: "World Cup", name: "FIFA WORLD CUP", group: "Quốc tế & Châu Mỹ", flag: "🏆" },
+  { key: "aff", label: "ASEAN Cup (AFF Cup)", name: "ASEAN CUP (AFF CUP)", group: "Quốc tế & Châu Mỹ", flag: "🌏" },
+  { key: "unl", label: "UEFA Nations League", name: "UEFA NATIONS LEAGUE", group: "Quốc tế & Châu Mỹ", flag: "🇪🇺" },
+  { key: "mls", label: "MLS", name: "MLS", group: "Quốc tế & Châu Mỹ", flag: "🇺🇸" },
+  { key: "brasileirao", label: "Brasileirão", name: "BRASILEIRÃO", group: "Quốc tế & Châu Mỹ", flag: "🇧🇷" },
+  { key: "virtual", label: "Bóng đá ảo 20'", name: "BÓNG ĐÁ ẢO 20 PHÚT", group: "Bóng Đá Ảo 20 phút", flag: "🎮" },
 ];
 
 /** Tạo mã giải từ tên do Admin tự gõ. */
@@ -66,8 +74,8 @@ export function leagueKeyFromName(name: string): string {
 }
 
 /** Danh sách giải đầy đủ = giải có sẵn + giải Admin thêm + giải xuất hiện trong dữ liệu trận. */
-export function mergeLeagues(extra: LeagueInfo[] = [], matches: PMatch[] = []): LeagueInfo[] {
-  const out = [...LEAGUES];
+export function mergeLeagues(extra: LeagueInfo[] = [], matches: PMatch[] = [], base: LeagueInfo[] = LEAGUES): LeagueInfo[] {
+  const out = [...base];
   const has = (k: string) => out.some((l) => l.key === k);
   for (const l of extra) if (l?.key && !has(l.key)) out.push({ ...l, group: l.group || "Khác" });
   for (const m of matches) if (!has(m.leagueKey)) out.push({ key: m.leagueKey, label: m.league, name: m.league, group: "Khác" });
@@ -113,6 +121,8 @@ export const TM: Record<string, Team> = {
   LAG: { n: "LA Galaxy", s: "LAG", c: "#1e3a8a" }, MIA: { n: "Inter Miami", s: "MIA", c: "#f472b6" }, LAFC: { n: "LAFC", s: "LAFC", c: "#111827" },
   SEA: { n: "Seattle Sounders", s: "SEA", c: "#16a34a" }, FLA: { n: "Flamengo", s: "FLA", c: "#dc2626" }, PAL: { n: "Palmeiras", s: "PAL", c: "#15803d" },
   COR: { n: "Corinthians", s: "COR", c: "#111827" }, SAO: { n: "São Paulo", s: "SAO", c: "#dc2626" },
+  VLON: { n: "London Lions (Ảo)", s: "LON", c: "#dc2626" }, VMAD: { n: "Madrid Kings (Ảo)", s: "MAD", c: "#f8fafc" },
+  VMIL: { n: "Milano Stars (Ảo)", s: "MIL", c: "#111827" }, VPAR: { n: "Paris Royals (Ảo)", s: "PAR", c: "#1d4ed8" },
 };
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -161,6 +171,8 @@ export const initialMatches: PMatch[] = [
   M("j1", "VIS", "KAW", "live", { minute: 12, score: [0, 0], corners: [1, 0], yellow: [0, 0], p: [2.2, 3.3, 3.1] }),
   M("mls", "LAG", "MIA", "live", { minute: 67, score: [2, 3], corners: [3, 6], yellow: [2, 2], p: [3.6, 3.9, 1.9], ou: { line: 5.5, over: 1.95, under: 1.85 } }),
   M("uel", "MUN", "POR", "live", { minute: 49, score: [0, 0], corners: [2, 2], yellow: [1, 1], p: [2.1, 3.4, 3.4] }),
+  M("virtual", "VLON", "VMAD", "live", { kind: "virtual", minute: 14, score: [1, 1], p: [2.4, 3.1, 2.8] }),
+  M("virtual", "VMIL", "VPAR", "upcoming", { kind: "virtual", kickoff: "03:40", day: 0, p: [2.2, 3.2, 3.0] }),
   // ===== Sắp diễn ra =====
   M("vleague", "CAHN", "NDI", "upcoming", { kickoff: "19:15", day: 0, p: [2.05, 3.1, 3.26] }),
   M("epl", "NEW", "TOT", "upcoming", { kickoff: "22:00", day: 0, p: [2.0, 3.6, 3.5] }),
@@ -203,16 +215,52 @@ export const initialMatches: PMatch[] = [
   M("uel", "FEN", "ROM", "finished", { score: [1, 1], corners: [4, 4], yellow: [4, 3] }),
 ];
 
-/** Kèo phụ minh họa (phạt góc, thẻ phạt, tỷ số chính xác, hiệp 1). */
-export function extraMarkets(m: PMatch) {
-  const k = Number(m.id.slice(1)) || 0;
+/** Kèo phụ mặc định (phạt góc, thẻ phạt, tỷ số chính xác, hiệp 1). */
+export function defaultMarkets(m: PMatch): Market[] {
+  const k = Number(m.id.replace(/\D/g, "").slice(-4)) || 0;
   const v = (b: number, j: number) => r2(b + (((k + j) * 7) % 9) / 20);
+  const mk = (id: string, name: string, picks: [string, number][]): Market => ({ id, name, picks: picks.map(([label, odd], i) => ({ id: `${id}-${i}`, label, odd })) });
   return [
-    { market: "Phạt góc Tài/Xỉu", picks: [{ label: "Tài 9.5", odd: v(1.8, 1) }, { label: "Xỉu 9.5", odd: v(1.8, 2) }] },
-    { market: "Thẻ phạt Tài/Xỉu", picks: [{ label: "Tài 4.5", odd: v(1.85, 3) }, { label: "Xỉu 4.5", odd: v(1.75, 4) }] },
-    { market: "Hiệp 1 – 1X2", picks: [{ label: "1", odd: r2(m.odds.home + 0.9) }, { label: "X", odd: r2(2.1 + (k % 3) / 10) }, { label: "2", odd: r2(m.odds.away + 1.1) }] },
-    { market: "Tỷ số chính xác", picks: ["1-0", "2-1", "2-0", "1-1", "0-0", "0-1", "1-2", "0-2"].map((s, j) => ({ label: s, odd: r2(6 + ((k + j * 3) % 8) * 1.5) })) },
+    mk("corners", "Phạt góc Tài/Xỉu", [["Tài 9.5", v(1.8, 1)], ["Xỉu 9.5", v(1.8, 2)]]),
+    mk("cards", "Thẻ phạt Tài/Xỉu", [["Tài 4.5", v(1.85, 3)], ["Xỉu 4.5", v(1.75, 4)]]),
+    mk("h1", "Hiệp 1 – 1X2", [["1", r2(m.odds.home + 0.9)], ["X", r2(2.1 + (k % 3) / 10)], ["2", r2(m.odds.away + 1.1)]]),
+    mk("cs", "Tỷ số chính xác", ["1-0", "2-1", "2-0", "1-1", "0-0", "0-1", "1-2", "0-2"].map((s, j) => [s, r2(6 + ((k + j * 3) % 8) * 1.5)] as [string, number])),
   ];
+}
+/** Kèo phụ đang dùng của trận: của Admin nếu đã chỉnh, nếu không là mặc định. */
+export const getMarkets = (m: PMatch): Market[] => m.markets ?? defaultMarkets(m);
+/** Giữ tương thích: kèo phụ dạng cũ. */
+export function extraMarkets(m: PMatch) {
+  return getMarkets(m).map((g) => ({ market: g.name, picks: g.picks.map((p) => ({ label: p.label, odd: p.odd })) }));
+}
+export const extraCount = (m: PMatch) => getMarkets(m).reduce((s, g) => s + g.picks.length, 0);
+
+const sgnTxt = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+/**
+ * Tỷ lệ hiện hành của một lựa chọn (dùng ở máy chủ khi nhận phiếu).
+ * Trả về số tỷ lệ, "locked" nếu kèo đang khóa, hoặc null nếu kèo không tồn tại.
+ */
+export function currentOdd(m: PMatch, market: string, pick: string): number | "locked" | null {
+  if (m.locked || m.status === "finished") return "locked";
+  const L = m.mainLocks ?? {};
+  if (market === "Kèo 1X2") {
+    if (L.x12) return "locked";
+    return pick === `${m.home} thắng` ? m.odds.home : pick === "Hòa" ? m.odds.draw : pick === `${m.away} thắng` ? m.odds.away : null;
+  }
+  if (market === "Kèo Châu Á") {
+    if (L.hdp) return "locked";
+    return pick === `${m.home} ${sgnTxt(m.hdp.line)}` ? m.hdp.home : pick === `${m.away} ${sgnTxt(-m.hdp.line)}` ? m.hdp.away : null;
+  }
+  if (market === "Tài/Xỉu") {
+    if (L.ou) return "locked";
+    return pick === `Tài ${m.ou.line}` ? m.ou.over : pick === `Xỉu ${m.ou.line}` ? m.ou.under : null;
+  }
+  const g = getMarkets(m).find((x) => x.name === market);
+  if (!g) return null;
+  if (g.locked) return "locked";
+  const p = g.picks.find((x) => x.label === pick);
+  if (!p) return null;
+  return p.locked ? "locked" : p.odd;
 }
 
 // Mốc thời gian lấy một lần khi tải trang (Next không cho đọc Date.now() lúc render).

@@ -1,4 +1,4 @@
-import { leagueKeyFromName, type LeagueInfo, type PMatch } from "@/lib/predict-data";
+import { leagueKeyFromName, type LeagueInfo, type Market, type PMatch } from "@/lib/predict-data";
 
 // Kiểm tra dữ liệu trận do Admin gửi lên trước khi lưu vào cơ sở dữ liệu.
 const num = (v: unknown, min: number, max: number, d: number) => {
@@ -30,7 +30,8 @@ export function sanitizeMatch(raw: unknown): PMatch | null {
     homeShort: short(x.homeShort, home), awayShort: short(x.awayShort, away),
     homeLogo: short(x.homeLogo ?? x.homeShort, home), awayLogo: short(x.awayLogo ?? x.awayShort, away),
     homeColor: color(x.homeColor), awayColor: color(x.awayColor),
-    minute: status === "live" ? int(x.minute, 0, 130, 1) : undefined,
+    kind: x.kind === "virtual" ? "virtual" : "normal",
+    minute: status === "live" ? int(x.minute, 0, x.kind === "virtual" ? 30 : 130, 1) : undefined,
     kickoff: /^\d{2}:\d{2}$/.test(kickoff) ? kickoff : undefined,
     day: status === "upcoming" ? int(x.day, 0, 366, 0) : undefined,
     date: status === "upcoming" && typeof x.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && !Number.isNaN(Date.parse(x.date)) ? x.date : undefined,
@@ -40,7 +41,31 @@ export function sanitizeMatch(raw: unknown): PMatch | null {
     ou: { line: Math.round(num(u.line, 0, 20, 2.5) * 4) / 4, over: odd(u.over), under: odd(u.under) },
     extra: int(x.extra, 0, 200, 24),
     locked: str(x.locked, 60) || undefined,
+    mainLocks: sanitizeLocks(x.mainLocks),
+    markets: x.markets === undefined || x.markets === null ? undefined : sanitizeMarkets(x.markets),
   };
+}
+
+function sanitizeLocks(v: unknown): PMatch["mainLocks"] {
+  const l = (v ?? {}) as Record<string, unknown>;
+  const out = { x12: l.x12 === true, hdp: l.hdp === true, ou: l.ou === true };
+  return out.x12 || out.hdp || out.ou ? out : undefined;
+}
+
+const idOk = (v: unknown, d: string) => (typeof v === "string" && /^[a-zA-Z0-9_-]{1,40}$/.test(v) ? v : d);
+export function sanitizeMarkets(v: unknown): Market[] {
+  if (!Array.isArray(v)) return [];
+  return v.slice(0, 30).flatMap((g, gi) => {
+    const x = (g ?? {}) as Record<string, unknown>;
+    const name = str(x.name, 60);
+    if (!name) return [];
+    const picks = (Array.isArray(x.picks) ? x.picks : []).slice(0, 40).flatMap((p, pi) => {
+      const y = (p ?? {}) as Record<string, unknown>;
+      const label = str(y.label, 40);
+      return label ? [{ id: idOk(y.id, `p${gi}-${pi}`), label, odd: odd(y.odd), locked: y.locked === true || undefined }] : [];
+    });
+    return [{ id: idOk(x.id, `g${gi}`), name, locked: x.locked === true || undefined, picks }];
+  });
 }
 
 export function sanitizeLeague(raw: unknown): LeagueInfo | null {
@@ -48,5 +73,6 @@ export function sanitizeLeague(raw: unknown): LeagueInfo | null {
   const label = str(x.label ?? x.name, 80);
   const key = str(x.key, 50) || leagueKeyFromName(label);
   if (!label || !/^[a-z0-9-]{1,50}$/.test(key)) return null;
-  return { key, label, name: label.toUpperCase(), group: str(x.group, 40) || "Khác" };
+  const flag = str(x.flag, 16);
+  return { key, label, name: label.toUpperCase(), group: str(x.group, 40) || "Khác", flag: flag || undefined, hidden: x.hidden === true || undefined };
 }

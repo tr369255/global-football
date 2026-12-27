@@ -1,7 +1,7 @@
 import { NextResponse, connection } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { DEFAULT_CFG, getPoints, getState, rowToTicket } from "@/lib/predict-server";
+import { DEFAULT_CFG, getPoints, getState, loadLeagues, rowToTicket } from "@/lib/predict-server";
 
 export async function GET(request: Request) {
   await connection();
@@ -13,7 +13,7 @@ export async function GET(request: Request) {
     getState(sql, "overrides", {}),
     getState(sql, "config", DEFAULT_CFG),
     getState<unknown[] | null>(sql, "matches", null),
-    getState<unknown[]>(sql, "leagues", []),
+    loadLeagues(sql),
   ]);
   let me = null;
   let tickets: ReturnType<typeof rowToTicket>[] = [];

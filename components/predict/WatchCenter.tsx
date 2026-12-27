@@ -11,7 +11,7 @@ const TABS = [
 ] as const;
 
 export default function WatchCenter() {
-  const { matches } = usePredict();
+  const { publicMatches: matches } = usePredict();
   const [tab, setTab] = useState<(typeof TABS)[number]["k"]>("live");
   const list = matches.filter((m) => m.status === tab);
   return (

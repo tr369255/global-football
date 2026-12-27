@@ -28,3 +28,17 @@ export function rowToTicket(r: Record<string, unknown>) {
     at: new Date(r.created_at as string).toISOString(),
   };
 }
+
+// ===== Dữ liệu trận & giải dùng chung (Trang chủ + /admin) =====
+import { initialMatches, LEAGUES, mergeLeagues, type LeagueInfo, type PMatch } from "@/lib/predict-data";
+
+export async function loadMatches(sql: Sql): Promise<PMatch[]> {
+  return (await getState<PMatch[] | null>(sql, "matches", null)) ?? initialMatches;
+}
+/** Danh sách giải đầy đủ: bản Admin đã chỉnh (league_list), nếu chưa có thì giải mặc định + giải tự thêm cũ. */
+export async function loadLeagues(sql: Sql): Promise<LeagueInfo[]> {
+  const list = await getState<LeagueInfo[] | null>(sql, "league_list", null);
+  if (list) return list;
+  const extra = await getState<LeagueInfo[]>(sql, "leagues", []);
+  return mergeLeagues(extra, [], LEAGUES);
+}

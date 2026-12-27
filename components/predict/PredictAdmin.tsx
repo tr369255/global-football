@@ -5,9 +5,11 @@ import { useEffect, useState } from "react";
 import { usePredict, type Ticket } from "./PredictProvider";
 import { fmt, odd } from "@/lib/predict-data";
 import MatchManager from "./MatchManager";
+import LeagueManager from "./LeagueManager";
+import { Download, RotateCcw, Upload } from "lucide-react";
 import { ViewToggles } from "@/components/UiPrefs";
 
-const TABS = ["Tổng quan", "Kèo & Trận", "Phiếu dự đoán", "Người dùng"] as const;
+const TABS = ["Trận đấu & Kèo", "Giải đấu", "Phiếu dự đoán", "Người dùng"] as const;
 type Tab = (typeof TABS)[number];
 const BIG = 5_000_000;
 
@@ -27,14 +29,42 @@ function Kpi({ label, value, tone }: { label: string; value: string; tone: strin
 }
 
 export default function PredictAdmin({ isSuper = false }: { isSuper?: boolean }) {
-  const { matches, tickets, config, setConfig, setTicketStatus, loadAll } = usePredict();
+  const { matches, leagues, tickets, config, setConfig, setTicketStatus, loadAll, resetAll, importBackup } = usePredict();
   useEffect(() => loadAll(), [loadAll]);
-  const [tab, setTab] = useState<Tab>("Kèo & Trận");
+  const [tab, setTab] = useState<Tab>("Trận đấu & Kèo");
   const [filter, setFilter] = useState<"all" | "running" | "big">("all");
   const [draft, setCfgDraft] = useState<typeof config | null>(null);
   const cfg = draft ?? config;
 
   const live = matches.filter((m) => m.status === "live");
+  const [note, setNote] = useState<string | null>(null);
+
+  // Sao lưu: tải file JSON gồm toàn bộ giải và trận (kể cả kèo phụ).
+  const exportJson = () => {
+    const data = { app: "GLOBAL FOOTBALL", version: 1, exportedAt: new Date().toISOString(), leagues, matches, config };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `global-football-backup-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`;
+    a.click(); URL.revokeObjectURL(url);
+    setNote(`Đã xuất ${leagues.length} giải, ${matches.length} trận.`);
+  };
+  const importJson = (file: File) => {
+    const r = new FileReader();
+    r.onload = async () => {
+      try {
+        const d = JSON.parse(String(r.result));
+        if (!window.confirm(`Nhập ${d.leagues?.length ?? 0} giải và ${d.matches?.length ?? 0} trận từ file? Dữ liệu hiện tại sẽ bị thay thế.`)) return;
+        const e = await importBackup({ matches: d.matches, leagues: d.leagues });
+        setNote(e ?? "Đã khôi phục từ file sao lưu.");
+      } catch { setNote("File không phải JSON hợp lệ."); }
+    };
+    r.readAsText(file);
+  };
+  const reset = async () => {
+    if (!window.confirm("Khôi phục dữ liệu mặc định? Toàn bộ giải và trận sẽ trở về bản gốc (21+ giải, 52 trận). Nên Xuất JSON trước để giữ bản hiện tại.")) return;
+    const e = await resetAll();
+    setNote(e ?? "Đã khôi phục dữ liệu mặc định.");
+  };
   const all = [...tickets, ...SAMPLE];
   const today = all.filter((t) => t.at.slice(0, 10) === new Date().toISOString().slice(0, 10)).reduce((s, t) => s + t.stake, 0);
   const running = all.filter((t) => (t.status ?? "running") === "running").length;
@@ -51,6 +81,13 @@ export default function PredictAdmin({ isSuper = false }: { isSuper?: boolean })
             <span className="rounded bg-[#00C853] px-1.5 py-0.5 text-[10px] text-black">ADMIN</span>
           </div>
           <div className="flex items-center gap-2">
+            <button onClick={exportJson} className="flex items-center gap-1 rounded-lg border border-[#1E293B] px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-white/5"><Download size={14} />Sao lưu (Xuất JSON)</button>
+            {isSuper && (
+              <label className="flex cursor-pointer items-center gap-1 rounded-lg border border-[#1E293B] px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-white/5"><Upload size={14} />Nhập JSON
+                <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importJson(f); e.target.value = ""; }} />
+              </label>
+            )}
+            {isSuper && <button onClick={reset} className="flex items-center gap-1 rounded-lg border border-[#EF4444]/50 px-3 py-1.5 text-xs font-bold text-[#EF4444] hover:bg-[#EF4444]/10"><RotateCcw size={14} />Khôi phục mặc định</button>}
             <ViewToggles />
             <Link href="/admin" className="hidden rounded-lg border border-[#1E293B] px-3 py-1.5 text-sm text-slate-300 hover:text-white sm:block">Admin</Link>
             <Link href="/" className="rounded-lg border border-[#1E293B] px-3 py-1.5 text-sm text-slate-300 hover:text-white">← Trang chủ</Link>
@@ -70,20 +107,20 @@ export default function PredictAdmin({ isSuper = false }: { isSuper?: boolean })
           <Kpi label="Trận đang mở kèo" value={`${open} trận`} tone="text-white" />
         </div>
 
-        {tab === "Kèo & Trận" && (
+        {note && <p className="rounded-lg border border-[#00C853]/40 bg-[#00C853]/10 px-4 py-2 text-sm text-[#00C853]">{note} <button onClick={() => setNote(null)} className="ml-2 text-slate-400">✕</button></p>}
+        {tab === "Trận đấu & Kèo" && (
           <section>
-            <h2 className="mb-3 text-sm font-bold tracking-widest text-slate-400">QUẢN LÝ KÈO & TRẬN ĐẤU</h2>
-            <MatchManager isSuper={isSuper} />
+            <h2 className="mb-3 text-sm font-bold tracking-widest text-slate-400">QUẢN LÝ TRẬN ĐẤU & KÈO • {live.length} ĐANG LIVE</h2>
+            <MatchManager />
           </section>
         )}
-        {tab === "Tổng quan" && (
-          <section className="flex flex-wrap items-center gap-3 rounded-xl border border-[#1E293B] bg-[#131C2E] p-4 text-sm">
-            <span className="text-slate-300"><b className="text-white">{matches.length}</b> trận • <b className="text-[#EF4444]">{live.length}</b> đang LIVE • sửa tỷ số, kèo, thêm/xóa trận ở tab Kèo &amp; Trận.</span>
-            <button onClick={() => setTab("Kèo & Trận")} className="ml-auto rounded-lg bg-[#00C853] px-3 py-2 text-xs font-black text-black">Mở quản lý trận</button>
+        {tab === "Giải đấu" && (
+          <section>
+            <h2 className="mb-3 text-sm font-bold tracking-widest text-slate-400">QUẢN LÝ GIẢI ĐẤU</h2>
+            <LeagueManager />
           </section>
         )}
-
-        {(tab === "Tổng quan" || tab === "Phiếu dự đoán") && (
+        {tab === "Phiếu dự đoán" && (
           <section>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-bold tracking-widest text-slate-400">DANH SÁCH PHIẾU DỰ ĐOÁN</h2>
@@ -125,7 +162,7 @@ export default function PredictAdmin({ isSuper = false }: { isSuper?: boolean })
           </section>
         )}
 
-        {(tab === "Tổng quan" || tab === "Phiếu dự đoán") && (
+        {tab === "Phiếu dự đoán" && (
           <section className="rounded-xl border border-[#1E293B] bg-[#131C2E] p-4">
             <h2 className="mb-3 text-sm font-bold tracking-widest text-slate-400">CẤU HÌNH DỰ ĐOÁN</h2>
             <div className="flex flex-wrap items-end gap-4">
