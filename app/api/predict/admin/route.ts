@@ -5,6 +5,8 @@ import { DEFAULT_CFG, getState, loadLeagues, loadMatches, setState } from "@/lib
 import { can } from "@/lib/roles";
 import { initialMatches, LEAGUES, type LeagueInfo, type PMatch } from "@/lib/predict-data";
 import { sanitizeLeague, sanitizeMatch } from "@/lib/match-validate";
+import { generateExtras, liveMinute } from "@/lib/predict-data";
+import { findMatch, settleMatch, updateMatch } from "@/lib/match-store";
 
 const MAX_MATCHES = 1000;
 const MAX_LEAGUES = 200;
@@ -12,9 +14,38 @@ const MAX_LEAGUES = 200;
 type Body = {
   action?: string; id?: string; ids?: unknown; data?: Record<string, unknown>; match?: unknown; league?: unknown; key?: string;
   backup?: { matches?: unknown; leagues?: unknown }; code?: string; status?: string; config?: { maxStake?: number; open?: boolean };
+  locked?: boolean; reason?: string; final?: { score?: unknown; corners?: unknown; yellow?: unknown; ht?: unknown };
 };
 
-const FOOTBALL_ACTIONS = ["odds", "lock", "match_save", "match_delete", "matches_delete", "league_save", "league_delete", "league_add", "matches_reset", "reset_all", "import"];
+// ===== Sửa nhanh trên bảng Admin (inline) =====
+const fnum = (x: unknown, d = 0) => (Number.isFinite(Number(x)) ? Number(x) : d);
+const fodd = (x: unknown) => Math.min(1000, Math.max(1.01, Math.round(fnum(x, 1.01) * 100) / 100));
+const fline = (x: unknown) => Math.max(-10, Math.min(20, Math.round(fnum(x) * 4) / 4));
+const fpair = (x: unknown): [number, number] | null => (Array.isArray(x) && x.length === 2 ? [Math.max(0, Math.min(99, Math.floor(fnum(x[0])))), Math.max(0, Math.min(99, Math.floor(fnum(x[1]))))] : null);
+const fstr = (x: unknown, n = 60) => String(x ?? "").trim().slice(0, n);
+
+/** Chỉ nhận các trường được phép sửa trực tiếp, đã làm sạch. */
+function quickPatch(d: Record<string, unknown>, cur: PMatch): Partial<PMatch> {
+  const p: Partial<PMatch> = {};
+  if (d.odds && typeof d.odds === "object") { const o = d.odds as Record<string, unknown>; p.odds = { home: fodd(o.home ?? cur.odds.home), draw: fodd(o.draw ?? cur.odds.draw), away: fodd(o.away ?? cur.odds.away) }; }
+  if (d.hdp && typeof d.hdp === "object") { const o = d.hdp as Record<string, unknown>; p.hdp = { line: fline(o.line ?? cur.hdp.line), home: fodd(o.home ?? cur.hdp.home), away: fodd(o.away ?? cur.hdp.away) }; }
+  if (d.ou && typeof d.ou === "object") { const o = d.ou as Record<string, unknown>; p.ou = { line: fline(o.line ?? cur.ou.line), over: fodd(o.over ?? cur.ou.over), under: fodd(o.under ?? cur.ou.under) }; }
+  for (const k of ["score", "corners", "yellow", "ht"] as const) { const v = fpair(d[k]); if (v) p[k] = v; }
+  if (typeof d.home === "string" && fstr(d.home)) p.home = fstr(d.home);
+  if (typeof d.away === "string" && fstr(d.away)) p.away = fstr(d.away);
+  if (typeof d.kickoff === "string" && /^\d{1,2}:\d{2}$/.test(d.kickoff.trim())) p.kickoff = d.kickoff.trim().padStart(5, "0");
+  if (typeof d.leagueKey === "string" && /^[a-z0-9-]{1,50}$/.test(d.leagueKey) && typeof d.league === "string" && fstr(d.league, 80)) { p.leagueKey = d.leagueKey; p.league = fstr(d.league, 80); }
+  if (typeof d.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) p.date = d.date;
+  if (d.minute !== undefined) { p.minute = Math.max(0, Math.min(130, Math.floor(fnum(d.minute)))); p.minuteAt = Date.now(); }
+  if (d.status === "live" || d.status === "upcoming" || d.status === "finished") {
+    p.status = d.status;
+    if (d.status === "live" && cur.status !== "live" && p.minute === undefined) { p.minute = cur.minute && cur.minute > 0 ? cur.minute : 1; p.minuteAt = Date.now(); }
+    if (d.status !== "live" && cur.status === "live") { p.minute = liveMinute(cur, Date.now()); p.minuteAt = undefined; }
+  }
+  return p;
+}
+
+const FOOTBALL_ACTIONS = ["patch", "lock_set", "extras_gen", "settle", "odds", "lock", "match_save", "match_delete", "matches_delete", "league_save", "league_delete", "league_add", "matches_reset", "reset_all", "import"];
 
 export async function POST(request: Request) {
   const session = await getCurrentSession();
@@ -27,6 +58,40 @@ export async function POST(request: Request) {
   const need = FOOTBALL_ACTIONS.includes(b.action ?? "") ? "football" : "members";
   if (!can(session.staffRole, need)) return NextResponse.json({ error: "Vai trò của bạn không có quyền thao tác này." }, { status: 403 });
   const isSuper = session.staffRole === "super_admin";
+  const isTop = isSuper || session.staffRole === "admin";
+
+  // ===== SỬA TRỰC TIẾP TRÊN BẢNG / CẢNH BÁO LIVE =====
+  if ((b.action === "patch" || b.action === "lock_set" || b.action === "extras_gen" || b.action === "settle") && b.id) {
+    const cur = await findMatch(sql, b.id);
+    if (!cur) return NextResponse.json({ error: "Không tìm thấy trận." }, { status: 404 });
+    const label = `${cur.home} vs ${cur.away}`;
+    if (b.action === "settle") {
+      if (!isTop) return NextResponse.json({ error: "Chỉ Super Admin / Admin được chốt kết quả và trả thưởng." }, { status: 403 });
+      const f = b.final ?? {};
+      const final = { score: fpair(f.score) ?? cur.score, corners: fpair(f.corners) ?? cur.corners, yellow: fpair(f.yellow) ?? cur.yellow, ht: fpair(f.ht) };
+      const r = await settleMatch(sql, b.id, final, session.username);
+      await logAdmin(sql, session.username, `Chốt kết quả ${cur.home} ${final.score[0]}-${final.score[1]} ${cur.away}: ${r.won} thắng, ${r.lost} thua, ${r.refunded} hoàn, ${r.pending} xiên chờ`);
+      return NextResponse.json({ ok: true, result: r });
+    }
+    if (b.action === "lock_set") {
+      const lock = typeof b.locked === "boolean" ? b.locked : !cur.locked;
+      const m = await updateMatch(sql, b.id, (x) => ({ ...x, locked: lock ? fstr(b.reason, 40) || "Admin khóa" : undefined }));
+      await logAdmin(sql, session.username, `${lock ? "Khóa" : "Mở"} kèo ${label}`);
+      return NextResponse.json({ ok: true, match: m });
+    }
+    if (b.action === "extras_gen") {
+      const markets = generateExtras(cur);
+      const m = await updateMatch(sql, b.id, (x) => ({ ...x, markets, extra: markets.length }));
+      await logAdmin(sql, session.username, `Sinh ${markets.length} kèo phụ cho ${label}`);
+      return NextResponse.json({ ok: true, match: m, count: markets.length });
+    }
+    const p = quickPatch(b.data ?? {}, cur);
+    if (!Object.keys(p).length) return NextResponse.json({ error: "Không có thay đổi hợp lệ." }, { status: 400 });
+    const m = await updateMatch(sql, b.id, (x) => ({ ...x, ...p }));
+    const what = p.score ? `tỷ số ${p.score[0]}-${p.score[1]}` : p.odds || p.hdp || p.ou ? "tỷ lệ kèo" : Object.keys(p).filter((k) => k !== "minuteAt").join(", ");
+    await logAdmin(sql, session.username, `Cập nhật ${what} • ${label}`);
+    return NextResponse.json({ ok: true, match: m });
+  }
 
   // ===== TRẬN ĐẤU =====
   if (b.action === "match_save") {
@@ -119,6 +184,7 @@ export async function POST(request: Request) {
 
   // ===== PHIẾU & CẤU HÌNH =====
   if (b.action === "ticket" && b.code && (b.status === "paid" || b.status === "cancelled")) {
+    if (!isTop) return NextResponse.json({ error: "Chỉ Super Admin / Admin được trả thưởng hoặc hoàn điểm." }, { status: 403 });
     const r = await sql`UPDATE gf_predict_tickets SET status = ${b.status} WHERE code = ${b.code} AND status = 'running' RETURNING username, stake, payout`;
     if (!r.length) return NextResponse.json({ error: "Phiếu không còn ở trạng thái đang chạy." }, { status: 400 });
     const add = b.status === "paid" ? Number(r[0].payout) : Number(r[0].stake);

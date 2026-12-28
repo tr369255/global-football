@@ -24,7 +24,7 @@ export async function GET(request: Request) {
       : await sql`SELECT * FROM gf_predict_tickets WHERE username = ${session.username} ORDER BY created_at DESC LIMIT 50`;
     tickets = rows.map(rowToTicket);
   }
-  const res = NextResponse.json({ overrides, config: { ...DEFAULT_CFG, ...config }, me, tickets, matches, leagues });
+  const res = NextResponse.json({ overrides, config: { ...DEFAULT_CFG, ...config }, me, tickets, matches, leagues, now: Date.now() });
   res.headers.set("Cache-Control", "no-store");
   return res;
 }

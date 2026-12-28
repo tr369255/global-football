@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentSession } from "@/lib/auth";
-import AdminShell from "@/components/AdminShell";
+import AdminShell, { Panel } from "@/components/AdminShell";
+import ConfigPanel from "@/components/admin/ConfigPanel";
 import { projects } from "@/lib/system-projects";
 
 export const instant = false;
@@ -12,7 +13,10 @@ export default async function AdminSystemPage() {
   if (!session.staffRole) redirect("/admin/login?denied=1");
 
   return (
-    <AdminShell active="/admin/system" username={session.username} role={session.staffRole} title="Hệ thống" subtitle="GLOBAL SYSTEM • Trung tâm quản lý các dự án">
+    <AdminShell active="/admin/system" username={session.username} role={session.staffRole} title="Cấu hình hệ thống" subtitle="Cấu hình dự đoán điểm ảo • GLOBAL SYSTEM">
+        <Panel title="Cấu hình dự đoán" subtitle="Điểm ảo miễn phí – không nạp, không rút, không quy đổi ra tiền" className="mb-8">
+          <ConfigPanel canEdit={session.staffRole === "super_admin" || session.staffRole === "admin"} />
+        </Panel>
         <div className="mb-8 grid gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-white/10 bg-[#111a2e] p-5">
             <p className="text-sm text-slate-400">Tổng số dự án</p>

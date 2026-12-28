@@ -65,3 +65,6 @@ html[data-view="mobile"] .gf-frame .fixed.bottom-0 { max-width: 430px; margin-in
 @keyframes gf-slide-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 .gf-drawer { animation: gf-slide-in .22s ease-out; }
 html[data-view="mobile"] .gf-frame .fixed.inset-0 { max-width: 430px; margin-inline: auto; }
+
+/* ===== Khu Admin: luôn bố cục máy tính, không bị khung điện thoại 430px ===== */
+.gf-frame:has(.gf-admin) { max-width: none !important; box-shadow: none !important; }

@@ -10,7 +10,7 @@ export default async function AdminGamePage() {
   if (!session) redirect("/admin/login?next=/admin/game");
   if (!session.staffRole) redirect("/admin/login?denied=1");
   return (
-    <AdminShell active="/admin/game" username={session.username} role={session.staffRole} title="Trận đấu & Kèo" subtitle="Giải đấu, trận đấu, kèo chính, kèo phụ, phiếu dự đoán">
+    <AdminShell active="/admin/matches" username={session.username} role={session.staffRole} title="Giải đấu & dữ liệu trận" subtitle="Thêm/sửa/xóa giải, xóa trận, kèo phụ chi tiết, sao lưu / khôi phục">
       <PredictAdmin isSuper={session.staffRole === "super_admin"} embedded />
     </AdminShell>
   );

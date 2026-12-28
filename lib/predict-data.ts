@@ -31,6 +31,9 @@ export type PMatch = {
   kind?: "normal" | "virtual"; // trận thường 90 phút hoặc bóng đá ảo 20 phút
   mainLocks?: { x12?: boolean; hdp?: boolean; ou?: boolean }; // khóa riêng từng kèo chính
   markets?: Market[]; // kèo phụ do Admin chỉnh; không có thì dùng kèo phụ mặc định
+  minuteAt?: number; // thời điểm (ms) Admin ghi nhận phút `minute` – phút LIVE tự chạy tiếp
+  ht?: [number, number]; // tỷ số hiệp 1 (dùng khi chốt kèo hiệp 1)
+  settledAt?: string; // thời điểm Admin chốt kết quả & trả thưởng
 };
 
 export type MarketPick = { id: string; label: string; odd: number; locked?: boolean };
@@ -290,3 +293,41 @@ export function matchDay(m: Pick<PMatch, "date" | "day">): number {
 
 export const fmt = (n: number) => n.toLocaleString("vi-VN");
 export const odd = (n: number) => n.toFixed(2);
+
+/** Phút LIVE hiện tại: tự tăng theo thời gian thực kể từ lần Admin cập nhật phút. */
+export function liveMinute(m: PMatch, now: number): number | undefined {
+  if (m.status !== "live") return m.minute;
+  const base = m.minute ?? 0;
+  if (!m.minuteAt) return base;
+  const cap = m.kind === "virtual" ? 20 : 120;
+  return Math.min(cap, base + Math.max(0, Math.floor((now - m.minuteAt) / 60000)));
+}
+
+const q4 = (x: number) => Math.round(x * 4) / 4;
+/** Sinh nhanh bộ 20 kèo phụ cho 1 trận (tỷ lệ gợi ý từ kèo chính; Admin chỉnh lại được). */
+export function generateExtras(m: PMatch): Market[] {
+  const homeFav = m.odds.home <= m.odds.away;
+  const fav = Math.min(m.odds.home, m.odds.away);
+  const pair = (p: number): [number, number] => { const a = Math.max(1.05, r2(p)); return [a, Math.max(1.05, r2(1 / Math.max(0.05, 1.05 - 1 / a)))]; };
+  const mk = (id: string, name: string, picks: [string, number][]): Market => ({ id, name, picks: picks.map(([label, o], i) => ({ id: `${id}-${i}`, label, odd: o })) });
+  const ou = (id: string, title: string, line: number, pOver: number) => { const [o, u] = pair(pOver); return mk(id, `${title} ${line}`, [[`Tài ${line}`, o], [`Xỉu ${line}`, u]]); };
+  const hdp = (id: string, line: number, ph: number) => { const [h, a] = pair(ph); return mk(id, `Châu Á phụ ${sgnTxt(line)}`, [[`${m.home} ${sgnTxt(line)}`, h], [`${m.away} ${sgnTxt(-line)}`, a]]); };
+  const [bY, bN] = pair(1.8 + (fav < 1.6 ? 0.2 : 0));
+  const [ev, od] = pair(1.9);
+  const [dH, dA] = pair(homeFav ? 1.5 : 2.6);
+  const dc = (a: number, b: number) => r2(Math.max(1.05, (1 / (1 / a + 1 / b)) * 1.05));
+  return [
+    ou("cor85", "Phạt góc Tài/Xỉu", 8.5, 1.75), ou("cor95", "Phạt góc Tài/Xỉu", 9.5, 1.9), ou("cor105", "Phạt góc Tài/Xỉu", 10.5, 2.15),
+    ou("card35", "Thẻ phạt Tài/Xỉu", 3.5, 1.8), ou("card45", "Thẻ phạt Tài/Xỉu", 4.5, 2.1),
+    ou("ou15", "Tài/Xỉu", 1.5, 1.35), ou("ou35", "Tài/Xỉu", 3.5, 2.6), ou("ou45", "Tài/Xỉu", 4.5, 4.2),
+    hdp("ahm", q4(m.hdp.line - 0.5), 2.3), hdp("ahp", q4(m.hdp.line + 0.5), 1.55),
+    mk("btts", "Hai đội ghi bàn", [["Có", bY], ["Không", bN]]),
+    mk("oe", "Chẵn/Lẻ tổng bàn", [["Chẵn", ev], ["Lẻ", od]]),
+    mk("dc", "Cơ hội kép", [["1X", dc(m.odds.home, m.odds.draw)], ["12", dc(m.odds.home, m.odds.away)], ["X2", dc(m.odds.draw, m.odds.away)]]),
+    mk("dnb", "Hòa hoàn tiền", [[m.home, dH], [m.away, dA]]),
+    ou("h05", "Bàn thắng đội nhà Tài/Xỉu", 0.5, homeFav ? 1.25 : 1.6), ou("h15", "Bàn thắng đội nhà Tài/Xỉu", 1.5, homeFav ? 1.9 : 3.0),
+    ou("a05", "Bàn thắng đội khách Tài/Xỉu", 0.5, homeFav ? 1.6 : 1.25), ou("a15", "Bàn thắng đội khách Tài/Xỉu", 1.5, homeFav ? 3.0 : 1.9),
+    mk("h1", "Hiệp 1 – 1X2", [["1", r2(m.odds.home + 0.9)], ["X", 2.1], ["2", r2(m.odds.away + 1.1)]]),
+    mk("cs", "Tỷ số chính xác", ["1-0", "2-1", "2-0", "1-1", "0-0", "0-1", "1-2", "0-2"].map((x, j) => [x, r2(6 + (j % 4) * 1.5 + (x === "0-0" || x === "1-1" ? 0.5 : 0))] as [string, number])),
+  ];
+}

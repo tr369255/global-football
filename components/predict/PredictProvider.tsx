@@ -1,14 +1,14 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { initialMatches, LEAGUES, mergeLeagues, type LeagueInfo, type PMatch } from "@/lib/predict-data";
+import { initialMatches, LEAGUES, liveMinute, mergeLeagues, type LeagueInfo, type PMatch } from "@/lib/predict-data";
 
 // Điểm ảo miễn phí – không nạp, không rút, không quy đổi ra tiền.
 export const START_POINTS = 0; // Tài khoản mới bắt đầu 0 điểm; Admin cộng điểm thủ công.
 
 export type Selection = { matchId: string; match: string; market: string; pick: string; odd: number; key: string };
 export type BetKind = "single" | "acca" | "system";
-export type TicketStatus = "running" | "paid" | "cancelled";
+export type TicketStatus = "running" | "paid" | "cancelled" | "lost" | "void";
 export type Ticket = { code: string; user?: string; selection: Selection; stake: number; payout: number; at: string; status?: TicketStatus };
 export type Override = Partial<Pick<PMatch, "odds" | "hdp" | "ou">> & { locked?: string | null };
 export type PredictConfig = { maxStake: number; open: boolean };
@@ -74,6 +74,8 @@ export default function PredictProvider({ children }: { children: React.ReactNod
   const [selections, setSelections] = useState<Selection[]>([]);
   const [slipOpen, setSlipOpen] = useState(false);
   const [all, setAll] = useState(false);
+  const [tick, setTick] = useState(0); // giờ trình duyệt (ms) để phút LIVE tự chạy; 0 khi dựng sẵn trang
+  const [skew, setSkew] = useState(0); // lệch giờ máy chủ – trình duyệt
 
   // Dữ liệu dùng chung lưu trong cơ sở dữ liệu; tải lại mỗi 10 giây để mọi người thấy thay đổi của admin.
   const refresh = useCallback(async (wantAll: boolean) => {
@@ -81,6 +83,8 @@ export default function PredictProvider({ children }: { children: React.ReactNod
       const r = await fetch(`/api/predict${wantAll ? "?all=1" : ""}`, { cache: "no-store" });
       const d = await r.json();
       setOverrides(d.overrides ?? {});
+      if (typeof d.now === "number") setSkew(d.now - Date.now());
+      setTick(Date.now());
       // Danh sách trận dùng chung do Admin quản lý (null = chưa chỉnh sửa, dùng dữ liệu mẫu).
       if (Array.isArray(d.matches)) setBase(d.matches as PMatch[]);
       if (Array.isArray(d.leagues) && d.leagues.length) setLeagueList(d.leagues as LeagueInfo[]);
@@ -105,8 +109,8 @@ export default function PredictProvider({ children }: { children: React.ReactNod
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     refresh(all);
-    // Tải lại mỗi 10 giây để mọi thay đổi của Admin hiện ra Trang chủ.
-    const id = setInterval(() => refresh(all), 10_000);
+    // Đồng bộ thời gian thực: tải lại 2,5 giây/lần (khi tab đang mở) để thay đổi của Admin hiện ra ngay, không cần F5.
+    const id = setInterval(() => { if (!document.hidden) { refresh(all); setTick(Date.now()); } }, 2_500);
     const onFocus = () => refresh(all);
     // Admin lưu ở tab khác trên cùng trình duyệt → Trang chủ cập nhật tức thì qua localStorage.
     const onStorage = (e: StorageEvent) => { if (e.key === SYNC_KEY) refresh(all); };
@@ -115,7 +119,11 @@ export default function PredictProvider({ children }: { children: React.ReactNod
     return () => { clearInterval(id); window.removeEventListener("focus", onFocus); window.removeEventListener("storage", onStorage); };
   }, [all, refresh]);
 
-  const matches = useMemo(() => applyOverrides(base, overrides), [base, overrides]);
+  const matches = useMemo(() => {
+    const ms = applyOverrides(base, overrides);
+    if (!tick) return ms;
+    return ms.map((m) => (m.status === "live" && m.minuteAt ? { ...m, minute: liveMinute(m, tick + skew) } : m));
+  }, [base, overrides, tick, skew]);
   const leagues = useMemo(() => mergeLeagues([], base, leagueList), [leagueList, base]);
   const visibleLeagues = useMemo(() => leagues.filter((l) => !l.hidden), [leagues]);
   const publicMatches = useMemo(() => {

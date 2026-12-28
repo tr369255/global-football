@@ -1,70 +1,83 @@
 import Link from "next/link";
+import { BadgeDollarSign, ExternalLink, LayoutDashboard, Receipt, Settings, ShieldCheck, Swords, TicketCheck, Users, Wallet } from "lucide-react";
 import LogoutButton from "@/components/LogoutButton";
-import { ViewToggles } from "@/components/UiPrefs";
 import { can, roleInfo, type StaffRole } from "@/lib/roles";
 
 const ITEMS = [
-  { href: "/admin", label: "Tổng quan", icon: "🏠", perm: "dashboard" },
-  { href: "/admin/game", label: "Trận đấu & Kèo", icon: "🎯", perm: "dashboard" },
-  { href: "/admin/members", label: "Thành viên", icon: "👥", perm: "members" },
-  { href: "/admin/points", label: "Cộng / Trừ điểm", icon: "💰", perm: "members" },
-  { href: "/admin/transactions", label: "Lịch sử giao dịch", icon: "🧾", perm: "members" },
-  { href: "/admin/bets", label: "Lịch sử đặt cược", icon: "🎟", perm: "members" },
-  { href: "/admin/wallet", label: "GLOBAL WALLET", icon: "👛", perm: "wallet" },
-  { href: "/admin/roles", label: "Vai trò & quyền", icon: "🛡", perm: "dashboard" },
-  { href: "/admin/system", label: "Hệ thống", icon: "🌐", perm: "dashboard" },
+  { href: "/admin", label: "Tổng quan", icon: LayoutDashboard, perm: "dashboard" },
+  { href: "/admin/matches", label: "Quản lý Kèo & Trận đấu", icon: Swords, perm: "dashboard" },
+  { href: "/admin/members", label: "Thành viên", icon: Users, perm: "members" },
+  { href: "/admin/points", label: "Cộng / Trừ điểm", icon: BadgeDollarSign, perm: "members" },
+  { href: "/admin/transactions", label: "Lịch sử giao dịch", icon: Receipt, perm: "members" },
+  { href: "/admin/bets", label: "Duyệt vé cược (Đơn & Xiên)", icon: TicketCheck, perm: "members" },
+  { href: "/admin/roles", label: "Vai trò & quyền hạn", icon: ShieldCheck, perm: "dashboard" },
+  { href: "/admin/system", label: "Cấu hình hệ thống", icon: Settings, perm: "dashboard" },
 ];
+// Mục bổ sung đã có sẵn (chỉ hiện với vai trò có quyền).
+const MORE = [{ href: "/admin/wallet", label: "GLOBAL WALLET", icon: Wallet, perm: "wallet" }];
 
+/** Khung Admin bố cục máy tính: sidebar cố định bên trái, vùng làm việc rộng bên phải (tối đa 1600px). */
 export default function AdminShell({ active, username, role, title, subtitle, actions, children }: {
   active: string; username: string; role: StaffRole; title: string; subtitle: string; actions?: React.ReactNode; children: React.ReactNode;
 }) {
   const info = roleInfo(role);
   return (
-    <div className="min-h-screen bg-[#0b1120] text-slate-100 lg:flex">
-      <aside className="border-b border-white/10 bg-[#0f172a] lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
-        <div className="flex items-center gap-3 px-5 py-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 font-black">G</div>
-          <div><div className="font-black">GLOBAL</div><div className="text-xs text-slate-400">Football Admin</div></div>
-        </div>
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-visible">
-          {ITEMS.filter((i) => can(role, i.perm)).map((i) => (
-            <Link key={i.href} href={i.href} className={`flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-semibold ${active === i.href ? "bg-blue-600 text-white" : "text-slate-300 hover:bg-white/5"}`}>
-              <span>{i.icon}</span>{i.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="hidden items-center gap-3 border-t border-white/10 px-5 py-4 lg:flex">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-green-500 font-black text-black">{username.charAt(0)}</div>
-          <div className="min-w-0"><div className="truncate text-sm font-bold">{username}</div><div className="text-xs text-slate-400">{info.name}</div></div>
-        </div>
-      </aside>
-      <div className="min-w-0 flex-1">
-        <header className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-3">
-          <span className="text-sm font-bold text-slate-400">Khu vực quản trị</span>
-          <div className="flex items-center gap-3">
-            <ViewToggles />
-            <a href="/" target="_blank" rel="noopener noreferrer" className="hidden rounded-lg border border-white/10 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/10 sm:block">Xem trang web ↗</a>
-            <span className={`hidden rounded-md border px-2 py-1 text-xs font-bold sm:inline ${info.color}`}>{info.name}</span>
-            <LogoutButton to="/admin/login" />
+    <div className="gf-admin min-h-screen bg-[#070d1a] text-slate-100">
+      <div className="mx-auto flex w-full max-w-[1600px]">
+        <aside className="sticky top-0 flex h-screen w-[260px] shrink-0 flex-col border-r border-white/10 bg-[#0b1324]">
+          <div className="flex items-center gap-3 px-5 py-5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-sky-500 text-lg font-black text-black">G</div>
+            <div className="leading-tight"><div className="font-black tracking-wide"><span className="text-emerald-400">GLOBAL</span> FOOTBALL</div><div className="text-xs text-slate-400">Bảng điều khiển quản trị</div></div>
           </div>
-        </header>
-        <main className="p-5 lg:p-7">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <div><h1 className="text-3xl font-black">{title}</h1><p className="mt-1 text-slate-400">{subtitle}</p></div>
-            {actions}
+          <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-3">
+            {ITEMS.filter((i) => can(role, i.perm)).map((i) => {
+              const on = active === i.href;
+              const Icon = i.icon;
+              return (
+                <Link key={i.href} href={i.href} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${on ? "bg-emerald-500 text-black shadow-[0_6px_20px_rgba(16,185,129,.25)]" : "text-slate-300 hover:bg-white/5 hover:text-white"}`}>
+                  <Icon size={18} className="shrink-0" />{i.label}
+                </Link>
+              );
+            })}
+            <div className="!mt-4 space-y-1 border-t border-white/10 pt-3">
+              {MORE.filter((i) => can(role, i.perm)).map((i) => {
+                const Icon = i.icon;
+                return <Link key={i.href} href={i.href} className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold ${active === i.href ? "bg-emerald-500 text-black" : "text-slate-400 hover:bg-white/5 hover:text-white"}`}><Icon size={16} />{i.label}</Link>;
+              })}
+              <a href="/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-400 hover:bg-white/5 hover:text-white"><ExternalLink size={16} />Xem trang web ↗</a>
+            </div>
+          </nav>
+          <div className="flex items-center gap-3 border-t border-white/10 px-5 py-4">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 font-black text-black">{username.charAt(0).toUpperCase()}</div>
+            <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{username}</div><div className="text-xs text-slate-400">{info.name}</div></div>
           </div>
-          {children}
-        </main>
+        </aside>
+        <div className="min-w-0 flex-1">
+          <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-white/10 bg-[#070d1a]/95 px-7 py-3 backdrop-blur">
+            <div className="min-w-0">
+              <h1 className="truncate text-2xl font-black text-white">{title}</h1>
+              <p className="truncate text-sm text-slate-400">{subtitle}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-3">
+              {actions}
+              <span className={`rounded-md border px-2 py-1 text-xs font-bold ${info.color}`}>{info.name}</span>
+              <LogoutButton to="/admin/login" />
+            </div>
+          </header>
+          <main className="px-7 py-6">{children}</main>
+        </div>
       </div>
     </div>
   );
 }
 
-export function Panel({ title, subtitle, children, className = "" }: { title: string; subtitle?: string; children: React.ReactNode; className?: string }) {
+export function Panel({ title, subtitle, children, className = "", right }: { title: string; subtitle?: string; children: React.ReactNode; className?: string; right?: React.ReactNode }) {
   return (
-    <section className={`rounded-2xl border border-white/10 bg-[#111a2e] p-5 ${className}`}>
-      <h2 className="font-bold">{title}</h2>
-      {subtitle && <p className="text-sm text-slate-400">{subtitle}</p>}
+    <section className={`rounded-2xl border border-white/10 bg-[#0f1a2e] p-5 ${className}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div><h2 className="font-bold text-white">{title}</h2>{subtitle && <p className="text-sm text-slate-400">{subtitle}</p>}</div>
+        {right}
+      </div>
       <div className="mt-4">{children}</div>
     </section>
   );
