@@ -161,7 +161,7 @@ export function DealerStage({
     if (!added.length) return
     setFlyers((f) => [...f, ...added])
     const ids = added.map((a) => a.id)
-    const t = setTimeout(() => setFlyers((f) => f.filter((x) => !ids.includes(x.id))), 1100)
+    const t = setTimeout(() => setFlyers((f) => f.filter((x) => !ids.includes(x.id))), 1400)
     return () => clearTimeout(t)
   }, [playerCards.length, bankerCards.length])
   const [voiceEnabled, setVoiceEnabled] = useState(false)
@@ -282,6 +282,14 @@ export function DealerStage({
     >
       <Image
         src="/images/dealer-stage-2.jpg"
+        alt=""
+        aria-hidden="true"
+        fill
+        sizes="50vw"
+        className="bc-stageBlur"
+      />
+      <Image
+        src="/images/dealer-stage-2.jpg"
         alt="Người chia bài đang xếp bài lên bàn Baccarat trong studio trực tiếp"
         fill
         priority
@@ -363,7 +371,6 @@ export function DealerStage({
         </div>
       ) : null}
 
-      <div className="bc-shoe" data-phase={phase} aria-hidden="true" />
       {flyers.map((f) => (
         <span
           key={f.id}

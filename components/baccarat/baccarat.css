@@ -390,8 +390,8 @@
 }
 
 .bc-stageImage {
-  object-fit: cover;
-  object-position: center 38%;
+  object-fit: contain;
+  object-position: center center;
 }
 
 .bc-stageScrim {
@@ -1905,7 +1905,7 @@
     linear-gradient(135deg, #b91c1c, #7f1d1d);
   box-shadow: 0 10px 24px rgba(0,0,0,0.55);
   pointer-events: none;
-  animation: bc-flyToSide 1s cubic-bezier(0.25, 0.75, 0.35, 1) forwards;
+  animation: bc-flyToSide 1.25s cubic-bezier(0.25, 0.75, 0.35, 1) forwards;
   --bc-to-x: -200px;
 }
 
@@ -1931,4 +1931,10 @@
     opacity: 0;
     transform: translate(var(--bc-to-x), var(--bc-to-y, 160px)) scale(0.55) rotate(-200deg);
   }
+}
+
+.bc-stageBlur {
+  object-fit: cover;
+  filter: blur(22px) brightness(0.55) saturate(1.2);
+  transform: scale(1.15);
 }
