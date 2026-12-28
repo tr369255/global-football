@@ -139,7 +139,7 @@ export function SlotGame() {
   const [lastWin, setLastWin] = useState(0)
   const [status, setStatus] = useState('Chúc bạn may mắn! Bấm QUAY để bắt đầu')
   const [overlay, setOverlay] = useState<{ kind: 'jackpot' | 'big'; amount: number; preview?: boolean } | null>(null)
-  const [coins, setCoins] = useState<{ id: number; left: number; dur: number; delay: number; ch: string }[]>([])
+  const [coins, setCoins] = useState<{ id: number; left: number; dur: number; delay: number; src: string; size: number }[]>([])
   const [showPays, setShowPays] = useState(false)
   const [lineIdx, setLineIdx] = useState(0)
   const spinId = useRef(100)
@@ -159,6 +159,14 @@ export function SlotGame() {
   }, [])
   useEffect(() => localStorage.setItem(BAL_KEY, String(balance)), [balance])
   useEffect(() => localStorage.setItem(JP_KEY, String(jackpot)), [jackpot])
+
+  // preload effect images so the coin rain shows instantly
+  useEffect(() => {
+    ;['/slots/coin.webp', '/slots/ingot-cut.webp', '/slots/chest-cut.webp'].forEach((src) => {
+      const img = new Image()
+      img.src = src
+    })
+  }, [])
 
   // jackpot ticks up like a live progressive pool
   useEffect(() => {
@@ -181,7 +189,8 @@ export function SlotGame() {
         left: Math.random() * 100,
         dur: 1.8 + Math.random() * 2.2,
         delay: Math.random() * 1.6,
-        ch: Math.random() < 0.75 ? '🪙' : '💰',
+        src: Math.random() < 0.8 ? '/slots/coin.webp' : '/slots/ingot-cut.webp',
+        size: 28 + Math.round(Math.random() * 26),
       }))
       setCoins((c) => [...c, ...list])
       list.forEach((c, i) => i % 6 === 0 && setTimeout(sound.coin, c.delay * 1000 + 300))
@@ -391,9 +400,15 @@ export function SlotGame() {
       ) : null}
 
       {coins.map((c) => (
-        <span key={c.id} className="qh-coin" style={{ left: `${c.left}%`, animationDuration: `${c.dur}s`, animationDelay: `${c.delay}s` }} aria-hidden="true">
-          {c.ch}
-        </span>
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={c.id}
+          className="qh-coin"
+          src={c.src}
+          alt=""
+          aria-hidden="true"
+          style={{ left: `${c.left}%`, width: c.size, height: c.size, animationDuration: `${c.dur}s`, animationDelay: `${c.delay}s` }}
+        />
       ))}
 
       {showPays ? (

@@ -214,7 +214,8 @@
   box-shadow: 0 0 25px rgba(56,176,0,0.8);
 }
 .qh-coin {
-  position: fixed; top: -50px; font-size: 32px; z-index: 1000; pointer-events: none;
+  position: fixed; top: -60px; z-index: 1000; pointer-events: none; object-fit: contain;
+  filter: drop-shadow(0 0 6px rgba(255,200,0,0.7));
   animation-name: qh-coinFall; animation-timing-function: linear; animation-fill-mode: both;
 }
 @keyframes qh-coinFall { from { transform: translateY(0) rotate(0deg); } to { transform: translateY(115vh) rotate(720deg); } }
