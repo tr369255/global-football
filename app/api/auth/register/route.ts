@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
 import bcrypt from "bcryptjs";
@@ -38,7 +37,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!/^\+?[0-9\s-]{8,20}$/.test(phone)) {
+    // GLOBAL is a reserved administrator identity and must never be self-registered.
+    if (username.toLowerCase() === "global") {
+      return NextResponse.json(
+        { message: "Tên đăng nhập này đã được dành riêng." },
+        { status: 409 }
+      );
+    }
+
+    if (!/^\\+?[0-9\\s-]{8,20}$/.test(phone)) {
       return NextResponse.json(
         { message: "Số điện thoại không hợp lệ." },
         { status: 400 }
