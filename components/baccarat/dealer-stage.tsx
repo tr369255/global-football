@@ -3,13 +3,37 @@
 import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { CircleHelp, Gift, Maximize, Minimize, Settings, Timer, Users, Volume2, VolumeX } from 'lucide-react'
-import { BET_SECONDS, formatMoney, handTotal, SUIT_NAME, type Card, type Side, type TableConfig } from '@/lib/baccarat'
+import {
+  BET_SECONDS,
+  formatMoney,
+  handTotal,
+  SUIT_NAME,
+  type Card,
+  type RevealStep,
+  type Side,
+  type TableConfig,
+} from '@/lib/baccarat'
 import { cx } from '@/lib/cx'
 import { PlayingCard } from './playing-card'
 import type { Phase, RoundResult, ToastTone } from './use-baccarat-tables'
 
 const RING_RADIUS = 33
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
+
+// ảnh sân khấu gốc và cách nó được căn (object-position: center 42% trong CSS)
+const FOOTAGE = { width: 1344, height: 756, posX: 0.5, posY: 0.42 }
+// điểm trên ảnh trùng với khay bài người chia cầm (toạ độ 0–1 theo ảnh)
+const SHOE = { u: 0.745, v: 0.695 }
+
+function footagePoint(stageWidth: number, stageHeight: number, u: number, v: number) {
+  const scale = Math.max(stageWidth / FOOTAGE.width, stageHeight / FOOTAGE.height)
+  const width = FOOTAGE.width * scale
+  const height = FOOTAGE.height * scale
+  return {
+    x: (stageWidth - width) * FOOTAGE.posX + u * width,
+    y: (stageHeight - height) * FOOTAGE.posY + v * height,
+  }
+}
 
 const PHASE_LABEL: Record<Phase, string> = {
   betting: 'Đặt cược',
@@ -64,13 +88,20 @@ function HandSlot({ side, cards, result }: HandSlotProps) {
     <div className="bc-handSlot" data-side={side} data-result={result}>
       <div className="bc-handHead">
         <span className="bc-handName">{side === 'player' ? 'NHÀ CON' : 'NHÀ CÁI'}</span>
-        <span className="bc-handTotal" data-side={side} data-empty={total === null ? 'true' : undefined}>
+        <span
+          key={total ?? 'empty'}
+          className="bc-handTotal"
+          data-side={side}
+          data-empty={total === null ? 'true' : undefined}
+        >
           {total === null ? '–' : total}
         </span>
       </div>
       <div className="bc-handCards">
         {cards.map((card, index) => (
-          <PlayingCard key={`${card.rank}-${card.suit}-${index}`} card={card} />
+          <span key={`${card.rank}-${card.suit}-${index}`} className="bc-cardFrame" data-deal-slot={`${side}-${index}`}>
+            <PlayingCard card={card} />
+          </span>
         ))}
         {Array.from({ length: placeholders }).map((_, index) => (
           <span key={`slot-${index}`} className="bc-cardSlot" aria-hidden="true" />
@@ -87,6 +118,7 @@ interface DealerStageProps {
   countdown: number
   playerCards: Card[]
   bankerCards: Card[]
+  steps: RevealStep[]
   lastRound: RoundResult | null
   onOpenRules: () => void
   onToast: (text: string, tone?: ToastTone) => void
@@ -137,11 +169,16 @@ export function DealerStage({
   countdown,
   playerCards,
   bankerCards,
+  steps,
   lastRound,
   onOpenRules,
   onToast,
 }: DealerStageProps) {
   const stageRef = useRef<HTMLElement>(null)
+  const footageRef = useRef<HTMLDivElement>(null)
+  const flightCardRef = useRef<HTMLSpanElement>(null)
+  const flightAnimRef = useRef<Animation | null>(null)
+  const dealtCountRef = useRef(0)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [voiceEnabled, setVoiceEnabled] = useState(false)
   const announcedRef = useRef({
@@ -151,6 +188,59 @@ export function DealerStage({
     bankerCards: 0,
     resultRound: 0,
   })
+
+  useEffect(() => {
+    if (phase !== 'dealing' || steps.length === 0) {
+      dealtCountRef.current = 0
+      return
+    }
+    if (steps.length === dealtCountRef.current) return
+    dealtCountRef.current = steps.length
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    footageRef.current?.animate(
+      [
+        { transform: 'translate3d(0, 0, 0) scale(1.004)' },
+        { transform: 'translate3d(-7px, 5px, 0) scale(1.024)', offset: 0.42 },
+        { transform: 'translate3d(0, 0, 0) scale(1.004)' },
+      ],
+      { duration: 620, easing: 'cubic-bezier(0.32, 0.72, 0.32, 1)' },
+    )
+
+    const stage = stageRef.current
+    const flightCard = flightCardRef.current
+    const step = steps[steps.length - 1]
+    const slotIndex = steps.filter((item) => item.side === step.side).length - 1
+    const slot = stage?.querySelector<HTMLElement>(`[data-deal-slot="${step.side}-${slotIndex}"]`)
+    if (!stage || !slot || !flightCard) return
+
+    const stageRect = stage.getBoundingClientRect()
+    const slotRect = slot.getBoundingClientRect()
+    const origin = footagePoint(stageRect.width, stageRect.height, SHOE.u, SHOE.v)
+    const width = slotRect.width
+    const height = slotRect.height
+    const fromX = origin.x - width / 2 - stage.clientLeft
+    const fromY = origin.y - height / 2 - stage.clientTop
+    const toX = slotRect.left - stageRect.left - stage.clientLeft
+    const toY = slotRect.top - stageRect.top - stage.clientTop
+    const midX = fromX + (toX - fromX) * 0.62
+    const midY = fromY + (toY - fromY) * 0.46 - 22
+
+    flightCard.style.width = `${width}px`
+    flightCard.style.height = `${height}px`
+
+    flightAnimRef.current?.cancel()
+    flightAnimRef.current = flightCard.animate(
+      [
+        { opacity: 0, transform: `translate3d(${fromX}px, ${fromY}px, 0) rotate(-24deg) scale(0.76)` },
+        { opacity: 1, offset: 0.12 },
+        { transform: `translate3d(${midX}px, ${midY}px, 0) rotate(-8deg) scale(0.9)`, offset: 0.55 },
+        { opacity: 1, transform: `translate3d(${toX}px, ${toY}px, 0) rotate(0deg) scale(1)` },
+      ],
+      { duration: 380, easing: 'cubic-bezier(0.22, 0.68, 0.3, 1)', fill: 'backwards' },
+    )
+  }, [phase, steps])
 
   useEffect(() => {
     const handleChange = () => setIsFullscreen(Boolean(document.fullscreenElement))
@@ -246,14 +336,16 @@ export function DealerStage({
       aria-label={`Sòng bài trực tiếp Baccarat ${table.roomCode}, bàn ${table.index} ${table.city}`}
       data-fullscreen={isFullscreen ? 'true' : undefined}
     >
-      <Image
-        src="/images/dealer-stage.png"
-        alt="Người chia bài đang xếp bài lên bàn Baccarat trong studio trực tiếp"
-        fill
-        priority
-        sizes="(min-width: 1200px) 70vw, 100vw"
-        className="bc-stageImage"
-      />
+      <div ref={footageRef} className="bc-stageFootage">
+        <Image
+          src="/images/dealer-stage.png"
+          alt="Người chia bài đang xếp bài lên bàn Baccarat trong studio trực tiếp"
+          fill
+          priority
+          sizes="(min-width: 1200px) 70vw, 100vw"
+          className="bc-stageImage"
+        />
+      </div>
       <div className="bc-stageScrim" aria-hidden="true" />
 
       <div className="bc-stageTop">
@@ -333,6 +425,8 @@ export function DealerStage({
         <HandSlot side="player" cards={playerCards} result={playerResult} />
         <HandSlot side="banker" cards={bankerCards} result={bankerResult} />
       </div>
+
+      <span ref={flightCardRef} className="bc-flightCard" aria-hidden="true" />
 
       <div className="bc-stageFooter">
         <div>

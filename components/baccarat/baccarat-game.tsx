@@ -78,6 +78,7 @@ export function BaccaratGame() {
               countdown={countdown}
               playerCards={playerCards}
               bankerCards={bankerCards}
+              steps={visibleSteps}
               lastRound={lastRound}
               onOpenRules={openRules}
               onToast={showToast}
