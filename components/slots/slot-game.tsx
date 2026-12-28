@@ -138,7 +138,10 @@ export function SlotGame() {
   const [result, setResult] = useState<SpinResult | null>(null)
   const [lastWin, setLastWin] = useState(0)
   const [status, setStatus] = useState('Chúc bạn may mắn! Bấm QUAY để bắt đầu')
-  const [overlay, setOverlay] = useState<{ kind: 'jackpot' | 'big'; amount: number; preview?: boolean } | null>(null)
+  const [overlay, setOverlay] = useState<{ kind: 'jackpot' | 'big' | 'free' | 'freeEnd'; amount: number; preview?: boolean } | null>(null)
+  const [freeLeft, setFreeLeft] = useState(0)
+  const [freeTotal, setFreeTotal] = useState(0)
+  const freeWonRef = useRef(0)
   const [coins, setCoins] = useState<{ id: number; left: number; dur: number; delay: number; src: string; size: number }[]>([])
   const [showPays, setShowPays] = useState(false)
   const [lineIdx, setLineIdx] = useState(0)
@@ -201,7 +204,8 @@ export function SlotGame() {
 
   const spin = useCallback(() => {
     if (spinning) return
-    if (balance < bet) {
+    const isFree = freeLeft > 0
+    if (!isFree && balance < bet) {
       setStatus('Không đủ điểm ảo. Bấm “Nạp lại điểm thử” để chơi tiếp.')
       setAuto(false)
       return
@@ -211,9 +215,14 @@ export function SlotGame() {
     setResult(null)
     setLastWin(0)
     setLineIdx(0)
-    setStatus('Đang quay…')
-    setBalance((b) => b - bet)
-    setJackpot((j) => j + Math.round(bet * 0.01))
+    if (isFree) {
+      setFreeLeft(freeLeft - 1)
+      setStatus(`Vòng miễn phí ${freeTotal - freeLeft + 1}/${freeTotal} · thắng ×2`)
+    } else {
+      setStatus('Đang quay…')
+      setBalance((b) => b - bet)
+      setJackpot((j) => j + Math.round(bet * 0.01))
+    }
     sound.spin()
 
     const id = ++spinId.current
@@ -231,9 +240,14 @@ export function SlotGame() {
     setTimeout(() => {
       setGrid(next)
       setStrips(next.map((col, reel) => ({ items: col, spinning: false, duration: 0, id: id * 10 + reel })))
-      const res = evaluate(next, bet)
+      const raw = evaluate(next, bet)
+      const mult = isFree ? 2 : 1
+      const res = { ...raw, total: raw.total * mult, lines: raw.lines.map((l) => ({ ...l, amount: l.amount * mult })) }
       setResult(res)
       setSpinning(false)
+      const freeTrigger = res.scatterCount >= 3 && !res.jackpot
+      const freeEnded = isFree && freeLeft - 1 === 0 && !freeTrigger
+      if (isFree) freeWonRef.current += res.total
 
       if (res.jackpot) {
         const won = jackpotRef.current
@@ -253,8 +267,10 @@ export function SlotGame() {
         const parts: string[] = []
         if (res.lines.length) parts.push(`${res.lines.length} dòng thắng`)
         if (res.scatterWin) parts.push(`${res.scatterCount} rương vàng`)
-        setStatus(`Thắng ${formatPoints(res.total)} điểm (${parts.join(' + ')})`)
-        if (res.total >= bet * 15) {
+        setStatus(`${isFree ? '×2 ' : ''}Thắng ${formatPoints(res.total)} điểm (${parts.join(' + ')})`)
+        if (freeTrigger || freeEnded) {
+          sound.win()
+        } else if (res.total >= bet * 15) {
           setOverlay({ kind: 'big', amount: res.total })
           sound.bigWin()
           rainCoins(45)
@@ -263,17 +279,33 @@ export function SlotGame() {
           if (res.total >= bet * 4) rainCoins(14)
         }
       } else {
-        setStatus('Chưa trúng, thử lại nhé!')
+        setStatus(isFree ? `Vòng miễn phí: còn ${freeLeft - 1} lượt` : 'Chưa trúng, thử lại nhé!')
+      }
+
+      if (freeTrigger) {
+        if (!isFree) freeWonRef.current = 0
+        setFreeLeft((f) => f + 10)
+        setFreeTotal((t) => (isFree ? t + 10 : 10))
+        setOverlay({ kind: 'free', amount: 10 })
+        sound.bigWin()
+        rainCoins(30)
+      } else if (freeEnded) {
+        const won = freeWonRef.current
+        freeWonRef.current = 0
+        setFreeTotal(0)
+        setOverlay({ kind: 'freeEnd', amount: won })
+        sound.bigWin()
+        if (won > 0) rainCoins(50)
       }
     }, doneAt)
-  }, [spinning, balance, bet, grid, sound, rainCoins])
+  }, [spinning, balance, bet, grid, sound, rainCoins, freeLeft, freeTotal])
 
   // auto spin loop
   useEffect(() => {
-    if (!auto || spinning || overlay) return
-    const t = setTimeout(() => autoRef.current && spin(), result && result.total > 0 ? 1300 : 550)
+    if ((!auto && freeLeft === 0) || spinning || overlay) return
+    const t = setTimeout(() => (autoRef.current || freeLeft > 0) && spin(), result && result.total > 0 ? 1300 : 650)
     return () => clearTimeout(t)
-  }, [auto, spinning, overlay, result, spin])
+  }, [auto, spinning, overlay, result, spin, freeLeft])
 
   const activeLine = result && result.lines.length ? result.lines[lineIdx % result.lines.length] : null
 
@@ -294,7 +326,12 @@ export function SlotGame() {
         <div className="qh-jackpotAmount">{formatPoints(jackpot)}</div>
       </div>
 
-      <div className="qh-machine">
+      <div className="qh-machine" data-free={freeLeft > 0 || freeTotal > 0 ? 'true' : undefined}>
+        {freeTotal > 0 ? (
+          <div className="qh-freeBar">
+            🎁 VÒNG QUAY MIỄN PHÍ · còn {freeLeft}/{freeTotal} · THẮNG ×2 · đã thắng {formatPoints(freeWonRef.current)}
+          </div>
+        ) : null}
         <div className="qh-inner">
           <div className="qh-reels">
             {strips.map((s, i) => (
@@ -330,7 +367,7 @@ export function SlotGame() {
             <span className="qh-statValue qh-win">{formatPoints(lastWin)}</span>
           </div>
           <div className="qh-bet">
-            <button type="button" className="qh-btnSmall" disabled={spinning || betIdx === 0} onClick={() => (sound.click(), setBetIdx((i) => Math.max(0, i - 1)))}>
+            <button type="button" className="qh-btnSmall" disabled={spinning || freeLeft > 0 || betIdx === 0} onClick={() => (sound.click(), setBetIdx((i) => Math.max(0, i - 1)))}>
               −
             </button>
             <div className="qh-stat qh-statBet">
@@ -340,7 +377,7 @@ export function SlotGame() {
             <button
               type="button"
               className="qh-btnSmall"
-              disabled={spinning || betIdx === BET_LEVELS.length - 1}
+              disabled={spinning || freeLeft > 0 || betIdx === BET_LEVELS.length - 1}
               onClick={() => (sound.click(), setBetIdx((i) => Math.min(BET_LEVELS.length - 1, i + 1)))}
             >
               +
@@ -350,8 +387,8 @@ export function SlotGame() {
             <button type="button" className="qh-btnAuto" data-active={auto ? 'true' : undefined} onClick={() => (sound.click(), setAuto((a) => !a))}>
               {auto ? 'DỪNG' : 'TỰ ĐỘNG'}
             </button>
-            <button type="button" className="qh-btnSpin" disabled={spinning} onClick={spin}>
-              {spinning ? '…' : 'QUAY'}
+            <button type="button" className="qh-btnSpin" disabled={spinning || freeLeft > 0} onClick={spin}>
+              {spinning ? '…' : freeLeft > 0 ? `FREE ${freeLeft}` : 'QUAY'}
             </button>
           </div>
         </div>
@@ -371,6 +408,20 @@ export function SlotGame() {
           >
             ✨ Xem thử hiệu ứng Nổ Hũ
           </button>
+          <button
+            type="button"
+            className="qh-btnGhost"
+            disabled={spinning || freeLeft > 0}
+            onClick={() => {
+              freeWonRef.current = 0
+              setFreeLeft(10)
+              setFreeTotal(10)
+              setOverlay({ kind: 'free', amount: 10 })
+              sound.bigWin()
+            }}
+          >
+            🎁 Thử 10 vòng miễn phí
+          </button>
           {balance < bet ? (
             <button type="button" className="qh-btnGhost" onClick={() => (setBalance(START_BALANCE), setStatus('Đã nạp lại 20.000.000 điểm ảo để chơi thử.'))}>
               Nạp lại điểm thử
@@ -382,19 +433,30 @@ export function SlotGame() {
       <p className="qh-note">Trò chơi giải trí dùng điểm ảo: không nạp, không rút, không quy đổi thành tiền.</p>
 
       {overlay ? (
-        <div className="qh-overlay" role="dialog" aria-label={overlay.kind === 'jackpot' ? 'Nổ hũ' : 'Thắng lớn'}>
+        <div className="qh-overlay" role="dialog" aria-label={overlay.kind === 'jackpot' ? 'Nổ hũ' : overlay.kind === 'free' ? 'Vòng miễn phí' : 'Thắng lớn'}>
           <div className="qh-sunburst" aria-hidden="true" />
           <div className="qh-megaBadge">
-            {overlay.kind === 'jackpot' ? (
+            {overlay.kind !== 'big' ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img className="qh-megaChest" src="/slots/chest-cut.webp" alt="" />
             ) : null}
-            <div className="qh-megaTitle">{overlay.kind === 'jackpot' ? 'NỔ HŨ!' : 'THẮNG LỚN!'}</div>
-            <div className="qh-megaPrize">+{formatPoints(overlay.amount)}</div>
+            <div className="qh-megaTitle">
+              {overlay.kind === 'jackpot'
+                ? 'NỔ HŨ!'
+                : overlay.kind === 'free'
+                  ? `${overlay.amount} VÒNG MIỄN PHÍ!`
+                  : overlay.kind === 'freeEnd'
+                    ? 'TỔNG THẮNG'
+                    : 'THẮNG LỚN!'}
+            </div>
+            <div className="qh-megaPrize">
+              {overlay.kind === 'free' ? 'Mọi tiền thắng ×2' : `+${formatPoints(overlay.amount)}`}
+            </div>
+            {overlay.kind === 'freeEnd' ? <div className="qh-megaNote">Kết thúc vòng quay miễn phí</div> : null}
             {overlay.preview ? <div className="qh-megaNote">(Xem thử, không cộng điểm)</div> : null}
           </div>
           <button type="button" className="qh-btnCollect" onClick={() => setOverlay(null)}>
-            {overlay.preview ? 'ĐÓNG' : 'NHẬN THƯỞNG'}
+            {overlay.preview ? 'ĐÓNG' : overlay.kind === 'free' ? 'BẮT ĐẦU' : 'NHẬN THƯỞNG'}
           </button>
         </div>
       ) : null}
@@ -426,7 +488,7 @@ export function SlotGame() {
                     {s.id === 'thantai' ? <small>Thay thế mọi biểu tượng (trừ Rương)</small> : null}
                     {s.id === 'chest' ? (
                       <small>
-                        Ở bất kỳ đâu: 3 rương ×{SCATTER_PAYS[3]} tổng cược, 4 rương ×{SCATTER_PAYS[4]}, 5 rương = NỔ HŨ
+                        Ở bất kỳ đâu: 3 rương ×{SCATTER_PAYS[3]} tổng cược + 10 vòng miễn phí (thắng ×2), 4 rương ×{SCATTER_PAYS[4]} + 10 vòng, 5 rương = NỔ HŨ
                       </small>
                     ) : (
                       <small>

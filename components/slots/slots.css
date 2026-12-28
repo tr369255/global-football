@@ -259,3 +259,13 @@
 @media (prefers-reduced-motion: reduce) {
   .qh-sunburst, .qh-jackpotBanner, .qh-cell[data-win='true'] .qh-cellInner { animation: none; }
 }
+
+.qh-freeBar {
+  margin: -2px 0 10px; text-align: center; font-weight: 900; font-size: 13px; letter-spacing: 0.4px;
+  color: #2b0000; background: linear-gradient(180deg, #ccff33, #38b000); border: 2px solid #fff3a1;
+  border-radius: 12px; padding: 7px 10px; box-shadow: 0 0 18px rgba(124, 252, 0, 0.6);
+  animation: qh-glowGreen 1.4s ease-in-out infinite;
+}
+@keyframes qh-glowGreen { 50% { box-shadow: 0 0 30px rgba(204, 255, 51, 0.9); } }
+.qh-machine[data-free='true'] { box-shadow: 0 15px 40px rgba(0,0,0,0.8), 0 0 40px rgba(124,252,0,0.45); }
+@media (max-width: 600px) { .qh-freeBar { font-size: 11px; } }
