@@ -21,9 +21,9 @@ import {
   type SymbolId,
 } from './slot-logic'
 
-const FILLER = 18
-const BASE_MS = 900
-const STAGGER_MS = 260
+const FILLER = 30
+const BASE_MS = 1700
+const STAGGER_MS = 380
 const BAL_KEY = 'qh-balance-v1'
 const JP_KEY = 'qh-jackpot-v1'
 
@@ -84,9 +84,13 @@ interface Strip {
 }
 
 function Reel({ strip, reel, winCells }: { strip: Strip; reel: number; winCells: Set<string> }) {
+  // items[0] is a hidden pad above the window so the landing bounce never shows an empty gap
   const n = strip.items.length
-  const start = `translateY(${(-(n - ROWS) / n) * 100}%)`
+  const cell = 100 / n
+  const start = `translateY(${-(n - ROWS) * cell}%)`
+  const end = `translateY(${-cell}%)`
   const [pos, setPos] = useState<'start' | 'end'>('end')
+  const [bounce, setBounce] = useState(0)
 
   useLayoutEffect(() => {
     if (!strip.spinning) return
@@ -100,24 +104,29 @@ function Reel({ strip, reel, winCells }: { strip: Strip; reel: number; winCells:
       <div
         className="qh-strip"
         data-moving={strip.spinning && pos === 'end' ? 'true' : undefined}
+        onTransitionEnd={(e) => e.target === e.currentTarget && strip.spinning && setBounce((b) => b + 1)}
         style={{
           height: `${(n / ROWS) * 100}%`,
-          transform: pos === 'start' ? start : 'translateY(0)',
-          transition: pos === 'start' ? 'none' : `transform ${strip.duration}ms cubic-bezier(0.15, 0.85, 0.3, 1.04)`,
+          transform: pos === 'start' ? start : end,
+          transition: pos === 'start' || !strip.spinning ? 'none' : `transform ${strip.duration}ms cubic-bezier(0.3, 0.05, 0.12, 1)`,
         }}
       >
-        {strip.items.map((s, i) => {
-          const win = i < ROWS && winCells.has(`${reel}-${i}`)
-          return (
-            <div key={i} className="qh-cell" data-win={win ? 'true' : undefined} style={{ height: `${100 / n}%` }}>
-              <div className="qh-cellInner">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={SYM[s].img} alt={SYM[s].label} draggable={false} />
-                {i < ROWS ? <span className="qh-label">{SYM[s].label}</span> : null}
+        <div key={bounce} className="qh-stripInner" data-bounce={bounce > 0 ? 'true' : undefined} style={{ ['--qh-cell' as string]: `${cell}%` }}>
+          {strip.items.map((s, i) => {
+            const row = i - 1
+            const visible = row >= 0 && row < ROWS
+            const win = visible && winCells.has(`${reel}-${row}`)
+            return (
+              <div key={i} className="qh-cell" data-win={win ? 'true' : undefined} style={{ height: `${cell}%` }}>
+                <div className="qh-cellInner">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={SYM[s].img} alt={visible ? SYM[s].label : ''} draggable={false} />
+                  {visible ? <span className="qh-label">{SYM[s].label}</span> : null}
+                </div>
               </div>
-            </div>
-          )
-        })}
+            )
+          })}
+        </div>
       </div>
     </div>
   )
@@ -129,7 +138,7 @@ export function SlotGame() {
   const [grid, setGrid] = useState<Grid>(() =>
     Array.from({ length: REELS }, (_, r) => ['firecracker', 'cat', 'envelope', 'ingot', 'seven'].slice(r % 2, r % 2 + 3) as SymbolId[]),
   )
-  const [strips, setStrips] = useState<Strip[]>(() => grid.map((col, i) => ({ items: col, spinning: false, duration: 0, id: i })))
+  const [strips, setStrips] = useState<Strip[]>(() => grid.map((col, i) => ({ items: [randomSymbol(() => 0.9), ...col], spinning: false, duration: 0, id: i })))
   const [balance, setBalance] = useState(START_BALANCE)
   const [jackpot, setJackpot] = useState(JACKPOT_SEED)
   const [betIdx, setBetIdx] = useState(2)
@@ -226,20 +235,21 @@ export function SlotGame() {
     sound.spin()
 
     const id = ++spinId.current
+    const pads = next.map(() => randomSymbol())
     setStrips(
       next.map((col, reel) => {
-        const filler = Array.from({ length: FILLER + reel * 3 }, () => randomSymbol())
+        const filler = Array.from({ length: FILLER + reel * 5 }, () => randomSymbol())
         // strip order: final 3 on top, then filler, then the currently visible 3 at the bottom (seamless start)
-        return { items: [...col, ...filler, ...grid[reel]], spinning: true, duration: BASE_MS + reel * STAGGER_MS, id: id * 10 + reel }
+        return { items: [pads[reel], ...col, ...filler, ...grid[reel]], spinning: true, duration: BASE_MS + reel * STAGGER_MS, id: id * 10 + reel }
       }),
     )
 
-    for (let r = 0; r < REELS; r++) setTimeout(() => sound.stop(r), BASE_MS + r * STAGGER_MS - 60)
+    for (let r = 0; r < REELS; r++) setTimeout(() => sound.stop(r), BASE_MS + r * STAGGER_MS - 30)
 
-    const doneAt = BASE_MS + (REELS - 1) * STAGGER_MS + 20
+    const doneAt = BASE_MS + (REELS - 1) * STAGGER_MS + 380
     setTimeout(() => {
       setGrid(next)
-      setStrips(next.map((col, reel) => ({ items: col, spinning: false, duration: 0, id: id * 10 + reel })))
+      setStrips(next.map((col, reel) => ({ items: [pads[reel], ...col], spinning: false, duration: 0, id: id * 10 + reel })))
       const raw = evaluate(next, bet)
       const mult = isFree ? 2 : 1
       const res = { ...raw, total: raw.total * mult, lines: raw.lines.map((l) => ({ ...l, amount: l.amount * mult })) }
