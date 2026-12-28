@@ -389,8 +389,16 @@
   border-radius: 0;
 }
 
+.bc-stageFootage {
+  position: absolute;
+  inset: 0;
+  transform-origin: 58% 68%;
+  animation: bc-liveCamera 18s ease-in-out infinite alternate;
+}
+
 .bc-stageImage {
   object-fit: cover;
+  /* phải khớp FOOTAGE.posX/posY trong dealer-stage.tsx để tính điểm bay của lá bài */
   object-position: center 42%;
 }
 
@@ -626,6 +634,7 @@
   font-size: 13px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+  animation: bc-totalPop 0.28s ease-out both;
 }
 
 .bc-handTotal[data-side='banker'] {
@@ -652,6 +661,12 @@
   background: color-mix(in srgb, var(--bgColor-inset) 35%, transparent);
 }
 
+.bc-cardFrame {
+  display: block;
+  flex: none;
+  border-radius: 6px;
+}
+
 .bc-card {
   position: relative;
   display: block;
@@ -662,7 +677,37 @@
   background: var(--bgColor-white);
   color: var(--bgColor-black);
   box-shadow: var(--shadow-resting-medium);
-  animation: bc-dealIn 0.36s ease-out both;
+  animation: bc-flipIn 0.3s cubic-bezier(0.22, 0.75, 0.3, 1) 0.26s both;
+}
+
+.bc-flightCard {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  border: 2px solid var(--bgColor-white);
+  border-radius: 6px;
+  background-color: var(--bgColor-danger-emphasis);
+  background-image:
+    radial-gradient(
+      circle at 50% 50%,
+      transparent 0 30%,
+      color-mix(in srgb, var(--fgColor-attention) 88%, transparent) 31% 38%,
+      transparent 39%
+    ),
+    repeating-linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--bgColor-black) 24%, transparent) 0 3px,
+      transparent 3px 6px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--bgColor-black) 24%, transparent) 0 3px,
+      transparent 3px 6px
+    );
+  box-shadow: var(--shadow-floating-medium);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .bc-cardRed {
@@ -1635,14 +1680,36 @@
 
 /* ───────────────────────── Motion ───────────────────────── */
 
-@keyframes bc-dealIn {
+@keyframes bc-liveCamera {
   from {
-    opacity: 0;
-    transform: translateY(-14px) rotate(-6deg) scale(0.9);
+    transform: scale(1.002) translate3d(0, 0, 0);
   }
   to {
+    transform: scale(1.016) translate3d(-3px, 2px, 0);
+  }
+}
+
+@keyframes bc-flipIn {
+  0% {
+    opacity: 0;
+    transform: perspective(640px) rotateY(-88deg) scale(0.92);
+  }
+  60% {
     opacity: 1;
-    transform: none;
+    transform: perspective(640px) rotateY(10deg) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(640px) rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes bc-totalPop {
+  0% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 
@@ -1681,6 +1748,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .bc-card,
+  .bc-handTotal,
+  .bc-stageFootage,
   .bc-resultBanner,
   .bc-toastRegion {
     animation: none;
