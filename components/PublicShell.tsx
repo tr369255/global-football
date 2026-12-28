@@ -14,6 +14,7 @@ export const NAV = [
   { href: "/statistics", label: "Thống kê" },
   { href: "/predictions", label: "Dự đoán" },
   { href: "/baccarat", label: "Baccarat" },
+  { href: "/quay-hu", label: "Nổ Hũ" },
   { href: "/news", label: "Tin tức" },
 ];
 

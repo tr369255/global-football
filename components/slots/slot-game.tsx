@@ -1,0 +1,433 @@
+'use client'
+
+import Link from 'next/link'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  BET_LEVELS,
+  JACKPOT_SEED,
+  PAYLINES,
+  REELS,
+  ROWS,
+  SCATTER_PAYS,
+  START_BALANCE,
+  SYM,
+  SYMBOLS,
+  evaluate,
+  formatPoints,
+  randomSymbol,
+  spinGrid,
+  type Grid,
+  type SpinResult,
+  type SymbolId,
+} from './slot-logic'
+
+const FILLER = 18
+const BASE_MS = 900
+const STAGGER_MS = 260
+const BAL_KEY = 'qh-balance-v1'
+const JP_KEY = 'qh-jackpot-v1'
+
+/* ───────────── synthesized sound (no mp3 files) ───────────── */
+function useSound() {
+  const ctxRef = useRef<AudioContext | null>(null)
+  const [muted, setMuted] = useState(false)
+  const mutedRef = useRef(false)
+  mutedRef.current = muted
+
+  const ctx = () => {
+    if (!ctxRef.current) {
+      const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+      ctxRef.current = new AC()
+    }
+    if (ctxRef.current.state === 'suspended') void ctxRef.current.resume()
+    return ctxRef.current
+  }
+
+  const tone = useCallback((freq: number, dur: number, type: OscillatorType = 'sine', vol = 0.15, delay = 0, slideTo?: number) => {
+    if (mutedRef.current) return
+    const c = ctx()
+    const t = c.currentTime + delay
+    const o = c.createOscillator()
+    const g = c.createGain()
+    o.type = type
+    o.frequency.setValueAtTime(freq, t)
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur)
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.01)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+    o.connect(g).connect(c.destination)
+    o.start(t)
+    o.stop(t + dur + 0.02)
+  }, [])
+
+  return {
+    muted,
+    setMuted,
+    spin: () => tone(180, 0.25, 'sawtooth', 0.05, 0, 520),
+    stop: (i: number) => tone(110 + i * 12, 0.12, 'square', 0.08),
+    win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.14, i * 0.09)),
+    bigWin: () => {
+      ;[523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.3, 'triangle', 0.16, i * 0.11))
+      ;[1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.5, 'sine', 0.1, 0.8 + i * 0.12))
+    },
+    coin: () => tone(1800 + Math.random() * 600, 0.08, 'sine', 0.06),
+    click: () => tone(700, 0.05, 'square', 0.04),
+  }
+}
+
+/* ───────────── reel ───────────── */
+interface Strip {
+  items: SymbolId[]
+  spinning: boolean
+  duration: number
+  id: number
+}
+
+function Reel({ strip, reel, winCells }: { strip: Strip; reel: number; winCells: Set<string> }) {
+  const n = strip.items.length
+  const start = `translateY(${(-(n - ROWS) / n) * 100}%)`
+  const [pos, setPos] = useState<'start' | 'end'>('end')
+
+  useLayoutEffect(() => {
+    if (!strip.spinning) return
+    setPos('start')
+    const a = requestAnimationFrame(() => requestAnimationFrame(() => setPos('end')))
+    return () => cancelAnimationFrame(a)
+  }, [strip.id, strip.spinning])
+
+  return (
+    <div className="qh-reel">
+      <div
+        className="qh-strip"
+        data-moving={strip.spinning && pos === 'end' ? 'true' : undefined}
+        style={{
+          height: `${(n / ROWS) * 100}%`,
+          transform: pos === 'start' ? start : 'translateY(0)',
+          transition: pos === 'start' ? 'none' : `transform ${strip.duration}ms cubic-bezier(0.15, 0.85, 0.3, 1.04)`,
+        }}
+      >
+        {strip.items.map((s, i) => {
+          const win = i < ROWS && winCells.has(`${reel}-${i}`)
+          return (
+            <div key={i} className="qh-cell" data-win={win ? 'true' : undefined} style={{ height: `${100 / n}%` }}>
+              <div className="qh-cellInner">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={SYM[s].img} alt={SYM[s].label} draggable={false} />
+                {i < ROWS ? <span className="qh-label">{SYM[s].label}</span> : null}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/* ───────────── main game ───────────── */
+export function SlotGame() {
+  const sound = useSound()
+  const [grid, setGrid] = useState<Grid>(() =>
+    Array.from({ length: REELS }, (_, r) => ['firecracker', 'cat', 'envelope', 'ingot', 'seven'].slice(r % 2, r % 2 + 3) as SymbolId[]),
+  )
+  const [strips, setStrips] = useState<Strip[]>(() => grid.map((col, i) => ({ items: col, spinning: false, duration: 0, id: i })))
+  const [balance, setBalance] = useState(START_BALANCE)
+  const [jackpot, setJackpot] = useState(JACKPOT_SEED)
+  const [betIdx, setBetIdx] = useState(2)
+  const [spinning, setSpinning] = useState(false)
+  const [auto, setAuto] = useState(false)
+  const [result, setResult] = useState<SpinResult | null>(null)
+  const [lastWin, setLastWin] = useState(0)
+  const [status, setStatus] = useState('Chúc bạn may mắn! Bấm QUAY để bắt đầu')
+  const [overlay, setOverlay] = useState<{ kind: 'jackpot' | 'big'; amount: number; preview?: boolean } | null>(null)
+  const [coins, setCoins] = useState<{ id: number; left: number; dur: number; delay: number; ch: string }[]>([])
+  const [showPays, setShowPays] = useState(false)
+  const [lineIdx, setLineIdx] = useState(0)
+  const spinId = useRef(100)
+  const jackpotRef = useRef(jackpot)
+  jackpotRef.current = jackpot
+  const autoRef = useRef(auto)
+  autoRef.current = auto
+
+  const bet = BET_LEVELS[betIdx]
+
+  // load persisted virtual balance + jackpot
+  useEffect(() => {
+    const b = Number(localStorage.getItem(BAL_KEY))
+    if (Number.isFinite(b) && b > 0) setBalance(b)
+    const j = Number(localStorage.getItem(JP_KEY))
+    setJackpot(Number.isFinite(j) && j >= JACKPOT_SEED ? j : JACKPOT_SEED + Math.floor(Math.random() * 9_000_000))
+  }, [])
+  useEffect(() => localStorage.setItem(BAL_KEY, String(balance)), [balance])
+  useEffect(() => localStorage.setItem(JP_KEY, String(jackpot)), [jackpot])
+
+  // jackpot ticks up like a live progressive pool
+  useEffect(() => {
+    const t = setInterval(() => setJackpot((j) => j + 1_000 + Math.floor(Math.random() * 25_000)), 1200)
+    return () => clearInterval(t)
+  }, [])
+
+  // cycle through winning lines
+  useEffect(() => {
+    if (!result || result.lines.length < 2) return
+    const t = setInterval(() => setLineIdx((i) => (i + 1) % result.lines.length), 1100)
+    return () => clearInterval(t)
+  }, [result])
+
+  const rainCoins = useCallback(
+    (count: number) => {
+      const base = Date.now()
+      const list = Array.from({ length: count }, (_, i) => ({
+        id: base + i,
+        left: Math.random() * 100,
+        dur: 1.8 + Math.random() * 2.2,
+        delay: Math.random() * 1.6,
+        ch: Math.random() < 0.75 ? '🪙' : '💰',
+      }))
+      setCoins((c) => [...c, ...list])
+      list.forEach((c, i) => i % 6 === 0 && setTimeout(sound.coin, c.delay * 1000 + 300))
+      setTimeout(() => setCoins((c) => c.filter((x) => x.id < base || x.id >= base + count)), 4500)
+    },
+    [sound],
+  )
+
+  const spin = useCallback(() => {
+    if (spinning) return
+    if (balance < bet) {
+      setStatus('Không đủ điểm ảo. Bấm “Nạp lại điểm thử” để chơi tiếp.')
+      setAuto(false)
+      return
+    }
+    const next = spinGrid()
+    setSpinning(true)
+    setResult(null)
+    setLastWin(0)
+    setLineIdx(0)
+    setStatus('Đang quay…')
+    setBalance((b) => b - bet)
+    setJackpot((j) => j + Math.round(bet * 0.01))
+    sound.spin()
+
+    const id = ++spinId.current
+    setStrips(
+      next.map((col, reel) => {
+        const filler = Array.from({ length: FILLER + reel * 3 }, () => randomSymbol())
+        // strip order: final 3 on top, then filler, then the currently visible 3 at the bottom (seamless start)
+        return { items: [...col, ...filler, ...grid[reel]], spinning: true, duration: BASE_MS + reel * STAGGER_MS, id: id * 10 + reel }
+      }),
+    )
+
+    for (let r = 0; r < REELS; r++) setTimeout(() => sound.stop(r), BASE_MS + r * STAGGER_MS - 60)
+
+    const doneAt = BASE_MS + (REELS - 1) * STAGGER_MS + 80
+    setTimeout(() => {
+      setGrid(next)
+      setStrips(next.map((col, reel) => ({ items: col, spinning: false, duration: 0, id: id * 10 + reel })))
+      const res = evaluate(next, bet)
+      setResult(res)
+      setSpinning(false)
+
+      if (res.jackpot) {
+        const won = jackpotRef.current
+        setJackpot(JACKPOT_SEED)
+        setBalance((b) => b + won)
+        setLastWin(won)
+        setOverlay({ kind: 'jackpot', amount: won })
+        setStatus(`NỔ HŨ! +${formatPoints(won)} điểm ảo`)
+        sound.bigWin()
+        rainCoins(90)
+        setAuto(false)
+        return
+      }
+      if (res.total > 0) {
+        setBalance((b) => b + res.total)
+        setLastWin(res.total)
+        const parts: string[] = []
+        if (res.lines.length) parts.push(`${res.lines.length} dòng thắng`)
+        if (res.scatterWin) parts.push(`${res.scatterCount} rương vàng`)
+        setStatus(`Thắng ${formatPoints(res.total)} điểm (${parts.join(' + ')})`)
+        if (res.total >= bet * 15) {
+          setOverlay({ kind: 'big', amount: res.total })
+          sound.bigWin()
+          rainCoins(45)
+        } else {
+          sound.win()
+          if (res.total >= bet * 4) rainCoins(14)
+        }
+      } else {
+        setStatus('Chưa trúng, thử lại nhé!')
+      }
+    }, doneAt)
+  }, [spinning, balance, bet, grid, sound, rainCoins])
+
+  // auto spin loop
+  useEffect(() => {
+    if (!auto || spinning || overlay) return
+    const t = setTimeout(() => autoRef.current && spin(), result && result.total > 0 ? 1300 : 550)
+    return () => clearTimeout(t)
+  }, [auto, spinning, overlay, result, spin])
+
+  const activeLine = result && result.lines.length ? result.lines[lineIdx % result.lines.length] : null
+
+  return (
+    <div className="qh-page">
+      <header className="qh-top">
+        <Link href="/" className="qh-back">
+          ‹ Trang chủ
+        </Link>
+        <span className="qh-demo">Chơi thử · điểm ảo</span>
+        <button type="button" className="qh-iconBtn" onClick={() => sound.setMuted(!sound.muted)} aria-label={sound.muted ? 'Bật âm thanh' : 'Tắt âm thanh'}>
+          {sound.muted ? '🔇' : '🔊'}
+        </button>
+      </header>
+
+      <div className="qh-jackpotBanner">
+        <div className="qh-jackpotTitle">🏆 HŨ THẦN TÀI TÍCH LŨY 🏆</div>
+        <div className="qh-jackpotAmount">{formatPoints(jackpot)}</div>
+      </div>
+
+      <div className="qh-machine">
+        <div className="qh-inner">
+          <div className="qh-reels">
+            {strips.map((s, i) => (
+              <Reel key={i} reel={i} strip={s} winCells={result && !spinning ? result.cells : new Set()} />
+            ))}
+            {activeLine && !spinning ? (
+              <svg className="qh-lines" viewBox="0 0 500 300" preserveAspectRatio="none" aria-hidden="true">
+                <polyline
+                  key={activeLine.line + '-' + lineIdx}
+                  points={PAYLINES[activeLine.line].map((row, reel) => `${reel * 100 + 50},${row * 100 + 50}`).join(' ')}
+                />
+              </svg>
+            ) : null}
+          </div>
+          <div className="qh-status" aria-live="polite">
+            {status}
+            {activeLine && !spinning ? (
+              <span className="qh-lineInfo">
+                {' '}
+                · Dòng {activeLine.line + 1}: {activeLine.count}× {SYM[activeLine.symbol].label} +{formatPoints(activeLine.amount)}
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="qh-controls">
+          <div className="qh-stat">
+            <span className="qh-statLabel">Số dư</span>
+            <span className="qh-statValue">{formatPoints(balance)}</span>
+          </div>
+          <div className="qh-stat">
+            <span className="qh-statLabel">Thắng</span>
+            <span className="qh-statValue qh-win">{formatPoints(lastWin)}</span>
+          </div>
+          <div className="qh-bet">
+            <button type="button" className="qh-btnSmall" disabled={spinning || betIdx === 0} onClick={() => (sound.click(), setBetIdx((i) => Math.max(0, i - 1)))}>
+              −
+            </button>
+            <div className="qh-stat qh-statBet">
+              <span className="qh-statLabel">Cược · 20 dòng</span>
+              <span className="qh-statValue">{formatPoints(bet)}</span>
+            </div>
+            <button
+              type="button"
+              className="qh-btnSmall"
+              disabled={spinning || betIdx === BET_LEVELS.length - 1}
+              onClick={() => (sound.click(), setBetIdx((i) => Math.min(BET_LEVELS.length - 1, i + 1)))}
+            >
+              +
+            </button>
+          </div>
+          <div className="qh-actions">
+            <button type="button" className="qh-btnAuto" data-active={auto ? 'true' : undefined} onClick={() => (sound.click(), setAuto((a) => !a))}>
+              {auto ? 'DỪNG' : 'TỰ ĐỘNG'}
+            </button>
+            <button type="button" className="qh-btnSpin" disabled={spinning} onClick={spin}>
+              {spinning ? '…' : 'QUAY'}
+            </button>
+          </div>
+        </div>
+
+        <div className="qh-footer">
+          <button type="button" className="qh-btnGhost" onClick={() => setShowPays(true)}>
+            Bảng thưởng
+          </button>
+          <button
+            type="button"
+            className="qh-btnGhost"
+            onClick={() => {
+              setOverlay({ kind: 'jackpot', amount: jackpot, preview: true })
+              sound.bigWin()
+              rainCoins(70)
+            }}
+          >
+            ✨ Xem thử hiệu ứng Nổ Hũ
+          </button>
+          {balance < bet ? (
+            <button type="button" className="qh-btnGhost" onClick={() => (setBalance(START_BALANCE), setStatus('Đã nạp lại 20.000.000 điểm ảo để chơi thử.'))}>
+              Nạp lại điểm thử
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      <p className="qh-note">Trò chơi giải trí dùng điểm ảo: không nạp, không rút, không quy đổi thành tiền.</p>
+
+      {overlay ? (
+        <div className="qh-overlay" role="dialog" aria-label={overlay.kind === 'jackpot' ? 'Nổ hũ' : 'Thắng lớn'}>
+          <div className="qh-sunburst" aria-hidden="true" />
+          <div className="qh-megaBadge">
+            {overlay.kind === 'jackpot' ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="qh-megaChest" src="/slots/chest.webp" alt="" />
+            ) : null}
+            <div className="qh-megaTitle">{overlay.kind === 'jackpot' ? 'NỔ HŨ!' : 'THẮNG LỚN!'}</div>
+            <div className="qh-megaPrize">+{formatPoints(overlay.amount)}</div>
+            {overlay.preview ? <div className="qh-megaNote">(Xem thử, không cộng điểm)</div> : null}
+          </div>
+          <button type="button" className="qh-btnCollect" onClick={() => setOverlay(null)}>
+            {overlay.preview ? 'ĐÓNG' : 'NHẬN THƯỞNG'}
+          </button>
+        </div>
+      ) : null}
+
+      {coins.map((c) => (
+        <span key={c.id} className="qh-coin" style={{ left: `${c.left}%`, animationDuration: `${c.dur}s`, animationDelay: `${c.delay}s` }} aria-hidden="true">
+          {c.ch}
+        </span>
+      ))}
+
+      {showPays ? (
+        <div className="qh-overlay qh-paysOverlay" role="dialog" aria-label="Bảng thưởng" onClick={() => setShowPays(false)}>
+          <div className="qh-pays" onClick={(e) => e.stopPropagation()}>
+            <h2>Bảng thưởng</h2>
+            <p className="qh-paysHint">Thưởng tính theo cược mỗi dòng (tổng cược ÷ 20), trúng từ cuộn trái sang.</p>
+            <ul>
+              {SYMBOLS.map((s) => (
+                <li key={s.id}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={s.img} alt="" />
+                  <div>
+                    <b>{s.label}</b>
+                    {s.id === 'thantai' ? <small>Thay thế mọi biểu tượng (trừ Rương)</small> : null}
+                    {s.id === 'chest' ? (
+                      <small>
+                        Ở bất kỳ đâu: 3 rương ×{SCATTER_PAYS[3]} tổng cược, 4 rương ×{SCATTER_PAYS[4]}, 5 rương = NỔ HŨ
+                      </small>
+                    ) : (
+                      <small>
+                        3: ×{s.pays[0]} · 4: ×{s.pays[1]} · 5: ×{s.pays[2]}
+                      </small>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="qh-btnCollect" onClick={() => setShowPays(false)}>
+              ĐÓNG
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}
