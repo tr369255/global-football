@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
     await ensureUsersTable(sql);
     const passwordHash = await bcrypt.hash(password, 12);
 
-    const users = await sql\`
+    const users = await sql`
       INSERT INTO gf_users (
         full_name,
         username,
@@ -74,10 +74,10 @@ export async function POST(request: NextRequest) {
         password_hash
       )
       VALUES (
-        \${fullName},
-        \${username},
-        \${phone},
-        \${passwordHash}
+        ${fullName},
+        ${username},
+        ${phone},
+        ${passwordHash}
       )
       RETURNING
         id,
@@ -86,7 +86,7 @@ export async function POST(request: NextRequest) {
         phone,
         phone_verified,
         created_at
-    \`;
+    `;
 
     return NextResponse.json(
       {
