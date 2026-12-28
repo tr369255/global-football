@@ -32,7 +32,10 @@ function useSound() {
   const ctxRef = useRef<AudioContext | null>(null)
   const [muted, setMuted] = useState(false)
   const mutedRef = useRef(false)
-  mutedRef.current = muted
+  const updateMuted = useCallback((value: boolean) => {
+    mutedRef.current = value
+    setMuted(value)
+  }, [])
 
   const ctx = () => {
     if (!ctxRef.current) {
@@ -62,7 +65,7 @@ function useSound() {
 
   return {
     muted,
-    setMuted,
+    setMuted: updateMuted,
     spin: () => tone(180, 0.25, 'sawtooth', 0.05, 0, 520),
     stop: (i: number) => tone(110 + i * 12, 0.12, 'square', 0.08),
     win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.14, i * 0.09)),
@@ -94,9 +97,15 @@ function Reel({ strip, reel, winCells }: { strip: Strip; reel: number; winCells:
 
   useLayoutEffect(() => {
     if (!strip.spinning) return
-    setPos('start')
-    const a = requestAnimationFrame(() => requestAnimationFrame(() => setPos('end')))
-    return () => cancelAnimationFrame(a)
+    let secondFrame = 0
+    const firstFrame = requestAnimationFrame(() => {
+      setPos('start')
+      secondFrame = requestAnimationFrame(() => setPos('end'))
+    })
+    return () => {
+      cancelAnimationFrame(firstFrame)
+      if (secondFrame) cancelAnimationFrame(secondFrame)
+    }
   }, [strip.id, strip.spinning])
 
   return (
@@ -141,6 +150,7 @@ export function SlotGame() {
   const [strips, setStrips] = useState<Strip[]>(() => grid.map((col, i) => ({ items: [randomSymbol(() => 0.9), ...col], spinning: false, duration: 0, id: i })))
   const [balance, setBalance] = useState(START_BALANCE)
   const [jackpot, setJackpot] = useState(JACKPOT_SEED)
+  const [storageReady, setStorageReady] = useState(false)
   const [betIdx, setBetIdx] = useState(2)
   const [spinning, setSpinning] = useState(false)
   const [auto, setAuto] = useState(false)
@@ -150,27 +160,35 @@ export function SlotGame() {
   const [overlay, setOverlay] = useState<{ kind: 'jackpot' | 'big' | 'free' | 'freeEnd'; amount: number; preview?: boolean } | null>(null)
   const [freeLeft, setFreeLeft] = useState(0)
   const [freeTotal, setFreeTotal] = useState(0)
-  const freeWonRef = useRef(0)
+  const [freeWon, setFreeWon] = useState(0)
   const [coins, setCoins] = useState<{ id: number; left: number; dur: number; delay: number; src: string; size: number }[]>([])
   const [showPays, setShowPays] = useState(false)
   const [lineIdx, setLineIdx] = useState(0)
   const spinId = useRef(100)
   const jackpotRef = useRef(jackpot)
-  jackpotRef.current = jackpot
-  const autoRef = useRef(auto)
-  autoRef.current = auto
+  useEffect(() => {
+    jackpotRef.current = jackpot
+  }, [jackpot])
 
   const bet = BET_LEVELS[betIdx]
 
   // load persisted virtual balance + jackpot
   useEffect(() => {
-    const b = Number(localStorage.getItem(BAL_KEY))
-    if (Number.isFinite(b) && b > 0) setBalance(b)
-    const j = Number(localStorage.getItem(JP_KEY))
-    setJackpot(Number.isFinite(j) && j >= JACKPOT_SEED ? j : JACKPOT_SEED + Math.floor(Math.random() * 9_000_000))
+    const frame = requestAnimationFrame(() => {
+      const b = Number(localStorage.getItem(BAL_KEY))
+      if (Number.isFinite(b) && b > 0) setBalance(b)
+      const j = Number(localStorage.getItem(JP_KEY))
+      setJackpot(Number.isFinite(j) && j >= JACKPOT_SEED ? j : JACKPOT_SEED + Math.floor(Math.random() * 9_000_000))
+      setStorageReady(true)
+    })
+    return () => cancelAnimationFrame(frame)
   }, [])
-  useEffect(() => localStorage.setItem(BAL_KEY, String(balance)), [balance])
-  useEffect(() => localStorage.setItem(JP_KEY, String(jackpot)), [jackpot])
+  useEffect(() => {
+    if (storageReady) localStorage.setItem(BAL_KEY, String(balance))
+  }, [balance, storageReady])
+  useEffect(() => {
+    if (storageReady) localStorage.setItem(JP_KEY, String(jackpot))
+  }, [jackpot, storageReady])
 
   // preload effect images so the coin rain shows instantly
   useEffect(() => {
@@ -257,7 +275,8 @@ export function SlotGame() {
       setSpinning(false)
       const freeTrigger = res.scatterCount >= 3 && !res.jackpot
       const freeEnded = isFree && freeLeft - 1 === 0 && !freeTrigger
-      if (isFree) freeWonRef.current += res.total
+      const accumulatedFreeWon = freeWon + res.total
+      if (isFree) setFreeWon(accumulatedFreeWon)
 
       if (res.jackpot) {
         const won = jackpotRef.current
@@ -293,23 +312,25 @@ export function SlotGame() {
       }
 
       if (freeTrigger) {
-        if (!isFree) freeWonRef.current = 0
+        if (!isFree) setFreeWon(0)
         setFreeLeft((f) => f + 10)
         setFreeTotal((t) => (isFree ? t + 10 : 10))
         setOverlay({ kind: 'free', amount: 10 })
         sound.bigWin()
         rainCoins(30)
       } else if (freeEnded) {
-        const won = freeWonRef.current
+        const won = accumulatedFreeWon
         setOverlay({ kind: 'freeEnd', amount: won })
         sound.bigWin()
         if (won > 0) rainCoins(50)
       }
     }, doneAt)
-  }, [spinning, balance, bet, grid, sound, rainCoins, freeLeft, freeTotal])
+  }, [spinning, balance, bet, grid, sound, rainCoins, freeLeft, freeTotal, freeWon])
 
   const spinRef = useRef(spin)
-  spinRef.current = spin
+  useEffect(() => {
+    spinRef.current = spin
+  }, [spin])
 
   // auto spin loop
   useEffect(() => {
@@ -342,7 +363,7 @@ export function SlotGame() {
       <div className="qh-machine" data-free={freeLeft > 0 || freeTotal > 0 ? 'true' : undefined}>
         {freeTotal > 0 ? (
           <div className="qh-freeBar">
-            🎁 VÒNG QUAY MIỄN PHÍ · còn {freeLeft}/{freeTotal} · THẮNG ×2 · đã thắng {formatPoints(freeWonRef.current)}
+            🎁 VÒNG QUAY MIỄN PHÍ · còn {freeLeft}/{freeTotal} · THẮNG ×2 · đã thắng {formatPoints(freeWon)}
           </div>
         ) : null}
         <div className="qh-inner">
@@ -426,7 +447,7 @@ export function SlotGame() {
             className="qh-btnGhost"
             disabled={spinning || freeLeft > 0}
             onClick={() => {
-              freeWonRef.current = 0
+              setFreeWon(0)
               setFreeLeft(10)
               setFreeTotal(10)
               setOverlay({ kind: 'free', amount: 10 })
@@ -473,7 +494,7 @@ export function SlotGame() {
             className="qh-btnCollect"
             onClick={() => {
               if (overlay.kind === 'freeEnd') {
-                freeWonRef.current = 0
+                setFreeWon(0)
                 setFreeTotal(0)
               }
               setOverlay(null)

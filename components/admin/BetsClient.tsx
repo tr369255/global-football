@@ -53,7 +53,6 @@ export default function BetsClient() {
 
   useEffect(() => {
     seen.current = null;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
     const id = setInterval(() => { if (!document.hidden) load(); }, POLL_MS);
     return () => clearInterval(id);

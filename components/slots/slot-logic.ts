@@ -108,8 +108,8 @@ export function evaluate(grid: Grid, totalBet: number): SpinResult {
   })
 
   let scatterCount = 0
-  grid.forEach((col, reel) =>
-    col.forEach((s, row) => {
+  grid.forEach((col) =>
+    col.forEach((s) => {
       if (s === SCATTER) scatterCount++
     }),
   )

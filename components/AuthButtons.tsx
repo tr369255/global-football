@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 type Me = { username: string; role: "admin" | "user" } | null;
 
 export default function AuthButtons() {
+  const router = useRouter();
   const [me, setMe] = useState<Me | undefined>(undefined);
 
   useEffect(() => {
@@ -21,7 +23,8 @@ export default function AuthButtons() {
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    window.location.href = "/";
+    router.replace("/");
+    router.refresh();
   }
 
   if (me === undefined) return <div className="h-10 w-48" />;

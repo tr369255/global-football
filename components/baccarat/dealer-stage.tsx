@@ -130,6 +130,18 @@ function speakVietnamese(text: string, onToast: (text: string, tone?: ToastTone)
   window.speechSynthesis.speak(utterance)
 }
 
+function getFlyTarget(stage: HTMLElement | null, side: 'player' | 'banker'): CSSProperties {
+  const slot = stage?.querySelector(`.bc-handSlot[data-side='${side}'] .bc-handCards`)
+  if (!stage || !slot) return {}
+  const s = stage.getBoundingClientRect()
+  const r = slot.getBoundingClientRect()
+  const fromX = s.width * 0.5
+  const fromY = s.height * 0.66
+  const toX = r.left - s.left + r.width / 2
+  const toY = r.top - s.top + r.height / 2
+  return { ['--bc-to-x' as string]: `${Math.round(toX - fromX)}px`, ['--bc-to-y' as string]: `${Math.round(toY - fromY)}px` }
+}
+
 export function DealerStage({
   table,
   round,
@@ -143,8 +155,13 @@ export function DealerStage({
 }: DealerStageProps) {
   const stageRef = useRef<HTMLElement>(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
-  const [flyers, setFlyers] = useState<{ id: number; side: 'player' | 'banker' }[]>([])
+  const [flyers, setFlyers] = useState<{ id: number; side: 'player' | 'banker'; style: CSSProperties }[]>([])
   const flyCount = useRef({ p: 0, b: 0, id: 0 })
+  const flyerTimers = useRef(new Set<ReturnType<typeof setTimeout>>())
+
+  useEffect(() => () => {
+    flyerTimers.current.forEach(clearTimeout)
+  }, [])
 
   useEffect(() => {
     const c = flyCount.current
@@ -159,10 +176,20 @@ export function DealerStage({
     c.p = playerCards.length
     c.b = bankerCards.length
     if (!added.length) return
-    setFlyers((f) => [...f, ...added])
-    const ids = added.map((a) => a.id)
-    const t = setTimeout(() => setFlyers((f) => f.filter((x) => !ids.includes(x.id))), 1400)
-    return () => clearTimeout(t)
+    const frame = requestAnimationFrame(() => {
+      const next = added.map((card) => ({
+        ...card,
+        style: getFlyTarget(stageRef.current, card.side),
+      }))
+      setFlyers((f) => [...f, ...next])
+      const ids = next.map((card) => card.id)
+      const timer = setTimeout(() => {
+        setFlyers((f) => f.filter((card) => !ids.includes(card.id)))
+        flyerTimers.current.delete(timer)
+      }, 1400)
+      flyerTimers.current.add(timer)
+    })
+    return () => cancelAnimationFrame(frame)
   }, [playerCards.length, bankerCards.length])
   const [voiceEnabled, setVoiceEnabled] = useState(false)
   const announcedRef = useRef({
@@ -253,19 +280,6 @@ export function DealerStage({
     const node = stageRef.current
     if (!node) return
     node.requestFullscreen().catch(() => onToast('Trình duyệt không cho phép bật chế độ toàn màn hình.', 'danger'))
-  }
-
-  function flyTarget(side: 'player' | 'banker'): CSSProperties {
-    const stage = stageRef.current
-    const slot = stage?.querySelector(`.bc-handSlot[data-side='${side}'] .bc-handCards`)
-    if (!stage || !slot) return {}
-    const s = stage.getBoundingClientRect()
-    const r = slot.getBoundingClientRect()
-    const fromX = s.width * 0.5
-    const fromY = s.height * 0.66
-    const toX = r.left - s.left + r.width / 2
-    const toY = r.top - s.top + r.height / 2
-    return { ['--bc-to-x' as string]: `${Math.round(toX - fromX)}px`, ['--bc-to-y' as string]: `${Math.round(toY - fromY)}px` }
   }
 
   const winner = phase === 'result' && lastRound ? lastRound.hand.winner : null
@@ -377,7 +391,7 @@ export function DealerStage({
           className="bc-flyCard"
           data-side={f.side}
           aria-hidden="true"
-          style={flyTarget(f.side)}
+          style={f.style}
         />
       ))}
 
