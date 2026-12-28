@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
 import bcrypt from "bcryptjs";
@@ -35,6 +34,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { message: "Tên đăng nhập phải có 4–20 ký tự, chỉ gồm chữ, số và dấu gạch dưới." },
         { status: 400 }
+      );
+    }
+
+    // GLOBAL is a reserved administrator identity and must never be self-registered.
+    if (username.toLowerCase() === "global") {
+      return NextResponse.json(
+        { message: "Tên đăng nhập này đã được dành riêng." },
+        { status: 409 }
       );
     }
 
