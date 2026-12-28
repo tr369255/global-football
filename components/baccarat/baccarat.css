@@ -1800,3 +1800,8 @@
     display: none;
   }
 }
+
+.bc-stage3d {
+  position: absolute;
+  inset: 0;
+}

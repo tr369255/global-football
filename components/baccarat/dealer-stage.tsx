@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Image from 'next/image'
 import { CircleHelp, Gift, Maximize, Minimize, Settings, Timer, Users, Volume2, VolumeX } from 'lucide-react'
 import { BET_SECONDS, formatMoney, handTotal, SUIT_NAME, type Card, type Side, type TableConfig } from '@/lib/baccarat'
 import { cx } from '@/lib/cx'
 import { PlayingCard } from './playing-card'
+import { Dealer3D } from './dealer-3d'
 import type { Phase, RoundResult, ToastTone } from './use-baccarat-tables'
 
 const RING_RADIUS = 33
@@ -246,14 +246,7 @@ export function DealerStage({
       aria-label={`Sòng bài trực tiếp Baccarat ${table.roomCode}, bàn ${table.index} ${table.city}`}
       data-fullscreen={isFullscreen ? 'true' : undefined}
     >
-      <Image
-        src="/images/dealer-stage.png"
-        alt="Người chia bài đang xếp bài lên bàn Baccarat trong studio trực tiếp"
-        fill
-        priority
-        sizes="(min-width: 1200px) 70vw, 100vw"
-        className="bc-stageImage"
-      />
+      <Dealer3D phase={phase} winner={winner} />
       <div className="bc-stageScrim" aria-hidden="true" />
 
       <div className="bc-stageTop">
