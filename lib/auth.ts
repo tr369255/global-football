@@ -1,7 +1,8 @@
 
 import { cookies } from "next/headers";
 import { createHmac, timingSafeEqual } from "crypto";
-import { isStaffRole, type StaffRole } from "@/lib/roles";
+import { effectiveRole, type StaffRole } from "@/lib/roles";
+import { getDb } from "@/lib/db";
 
 export type UserSession = {
   id: string;
@@ -9,6 +10,7 @@ export type UserSession = {
   role: "admin" | "user";
   staffRole?: StaffRole | null;
   exp: number;
+  passwordVersion?: number;
 };
 
 export async function getCurrentSession(): Promise<UserSession | null> {
@@ -64,11 +66,21 @@ export async function getCurrentSession(): Promise<UserSession | null> {
       return null;
     }
 
-    // Phiên cũ (trước khi có vai trò): GLOBAL/admin coi như Super Admin
-    if (!isStaffRole(decoded.staffRole)) {
-      decoded.staffRole = decoded.role === "admin" ? "super_admin" : null;
-    }
+    const sql = await getDb();
+    if (!sql) return null;
+    const rows = await sql`
+      SELECT username, staff_role, password_version
+      FROM gf_users
+      WHERE username = ${decoded.username}
+      LIMIT 1
+    `;
+    if (!rows.length) return null;
+    const user = rows[0];
+    const passwordVersion = Number(user.password_version);
+    if ((decoded.passwordVersion ?? 0) !== passwordVersion) return null;
 
+    decoded.staffRole = effectiveRole(user.username as string, user.staff_role as string | null);
+    decoded.role = decoded.staffRole ? "admin" : "user";
     return decoded;
   } catch {
     return null;

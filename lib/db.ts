@@ -23,6 +23,7 @@ export function ensureUsersTable(sql: Sql): Promise<void> {
       `;
       await sql`ALTER TABLE gf_users ADD COLUMN IF NOT EXISTS staff_role TEXT`;
       await sql`ALTER TABLE gf_users ADD COLUMN IF NOT EXISTS last_login TIMESTAMPTZ`;
+      await sql`ALTER TABLE gf_users ADD COLUMN IF NOT EXISTS password_version INTEGER NOT NULL DEFAULT 0`;
       await sql`
         CREATE TABLE IF NOT EXISTS gf_admin_logs (
           id SERIAL PRIMARY KEY,

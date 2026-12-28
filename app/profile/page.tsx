@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import PublicShell, { Card } from "@/components/PublicShell";
 import LogoutButton from "@/components/LogoutButton";
+import ChangePassword from "@/components/profile/ChangePassword";
 import { getCurrentSession } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { roleInfo } from "@/lib/roles";
@@ -45,6 +46,9 @@ async function ProfileContent() {
           ))}
         </dl>
         <p className="mt-5 text-sm text-slate-400">Đội yêu thích của bạn ở trang <Link href="/favorites" className="text-green-400">Yêu thích</Link>.</p>
+      </Card>
+      <Card title="Đổi mật khẩu" className="lg:col-start-2">
+        <ChangePassword />
       </Card>
     </div>
   );

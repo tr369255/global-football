@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
     await ensureUsersTable(sql);
 
     const users = await sql`
-      SELECT id, full_name, username, password_hash, staff_role
+      SELECT id, full_name, username, password_hash, staff_role, password_version
       FROM gf_users
       WHERE username = ${username}
       LIMIT 1
@@ -82,6 +82,7 @@ export async function POST(request: NextRequest) {
         role,
         staffRole,
         exp: expiresAt,
+        passwordVersion: Number(user.password_version),
       })
     ).toString("base64url");
 
