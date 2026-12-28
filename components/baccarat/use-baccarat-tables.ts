@@ -72,6 +72,8 @@ export interface TableState {
   pending: PlacedBet[]
   betSeq: number
   shoe: Card[]
+  /** shoe reshuffled with a live random source (per table, per visitor) */
+  randomized?: boolean
   hand: HandResult | null
   revealIndex: number
   history: HistoryEntry[]
@@ -196,7 +198,8 @@ function applyBeat(state: GameState, beat: Beat): GameState {
 
 function startDeal(table: TableState, now: number): TableState {
   if (table.phase !== 'betting') return table
-  const source = table.shoe.length >= 20 ? table.shoe : createShoe()
+  // each table shuffles its own shoe with a live random source, so the 4 tables never share results
+  const source = table.randomized && table.shoe.length >= 20 ? table.shoe : createShoe()
   const hand = playHand(source)
   return {
     ...table,
@@ -204,6 +207,7 @@ function startDeal(table: TableState, now: number): TableState {
     hand,
     revealIndex: 0,
     shoe: hand.remaining,
+    randomized: true,
     lastRound: null,
     nextAt: now + REVEAL_MS,
   }

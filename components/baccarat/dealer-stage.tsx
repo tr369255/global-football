@@ -281,7 +281,7 @@ export function DealerStage({
       data-fullscreen={isFullscreen ? 'true' : undefined}
     >
       <Image
-        src="/images/dealer-stage-3d.jpg"
+        src={`/images/dealer-${table.id}.jpg`}
         alt=""
         aria-hidden="true"
         fill
@@ -289,7 +289,7 @@ export function DealerStage({
         className="bc-stageBlur"
       />
       <Image
-        src="/images/dealer-stage-3d.jpg"
+        src={`/images/dealer-${table.id}.jpg`}
         alt="Người chia bài đang xếp bài lên bàn Baccarat trong studio trực tiếp"
         fill
         priority
