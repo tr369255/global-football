@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
-import { CircleHelp, Gift, Maximize, Minimize, Settings, Timer, Users } from 'lucide-react'
-import { BET_SECONDS, formatMoney, handTotal, type Card, type Side, type TableConfig } from '@/lib/baccarat'
+import { CircleHelp, Gift, Maximize, Minimize, Settings, Timer, Users, Volume2, VolumeX } from 'lucide-react'
+import { BET_SECONDS, formatMoney, handTotal, SUIT_NAME, type Card, type Side, type TableConfig } from '@/lib/baccarat'
 import { cx } from '@/lib/cx'
 import { PlayingCard } from './playing-card'
 import type { Phase, RoundResult, ToastTone } from './use-baccarat-tables'
@@ -82,6 +82,7 @@ function HandSlot({ side, cards, result }: HandSlotProps) {
 
 interface DealerStageProps {
   table: TableConfig
+  round: number
   phase: Phase
   countdown: number
   playerCards: Card[]
@@ -97,8 +98,41 @@ const WINNER_TITLE = {
   tie: 'HÒA',
 } as const
 
+const VOICE_RANK: Record<Card['rank'], string> = {
+  A: 'át',
+  '2': 'hai',
+  '3': 'ba',
+  '4': 'bốn',
+  '5': 'năm',
+  '6': 'sáu',
+  '7': 'bảy',
+  '8': 'tám',
+  '9': 'chín',
+  '10': 'mười',
+  J: 'bồi',
+  Q: 'đầm',
+  K: 'già',
+}
+
+function speakVietnamese(text: string, onToast: (text: string, tone?: ToastTone) => void) {
+  if (!('speechSynthesis' in window)) {
+    onToast('Trình duyệt này không hỗ trợ giọng đọc tự động.', 'danger')
+    return
+  }
+
+  const utterance = new SpeechSynthesisUtterance(text)
+  utterance.lang = 'vi-VN'
+  utterance.rate = 1.1
+  utterance.onerror = (event) => {
+    if (event.error === 'canceled' || event.error === 'interrupted') return
+    onToast('Không phát được giọng đọc. Hãy kiểm tra âm lượng và giọng đọc của thiết bị.', 'danger')
+  }
+  window.speechSynthesis.speak(utterance)
+}
+
 export function DealerStage({
   table,
+  round,
   phase,
   countdown,
   playerCards,
@@ -109,12 +143,86 @@ export function DealerStage({
 }: DealerStageProps) {
   const stageRef = useRef<HTMLElement>(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [voiceEnabled, setVoiceEnabled] = useState(false)
+  const announcedRef = useRef({
+    tableId: table.id,
+    round,
+    playerCards: 0,
+    bankerCards: 0,
+    resultRound: 0,
+  })
 
   useEffect(() => {
     const handleChange = () => setIsFullscreen(Boolean(document.fullscreenElement))
     document.addEventListener('fullscreenchange', handleChange)
     return () => document.removeEventListener('fullscreenchange', handleChange)
   }, [])
+
+  useEffect(() => {
+    const announced = announcedRef.current
+    if (announced.tableId !== table.id || announced.round !== round) {
+      announcedRef.current = {
+        tableId: table.id,
+        round,
+        playerCards: playerCards.length,
+        bankerCards: bankerCards.length,
+        resultRound: phase === 'result' && lastRound && voiceEnabled ? round : 0,
+      }
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+      if (phase === 'result' && lastRound && voiceEnabled) {
+        const { hand } = lastRound
+        const result =
+          hand.winner === 'tie'
+            ? `Hòa, nhà con ${hand.playerTotal} điểm, nhà cái ${hand.bankerTotal} điểm.`
+            : `${hand.winner === 'player' ? 'Nhà con' : 'Nhà cái'} thắng, ${hand.playerTotal} điểm so với ${hand.bankerTotal} điểm.`
+        speakVietnamese(result, onToast)
+      }
+      return
+    }
+
+    if (voiceEnabled && phase === 'dealing') {
+      if (playerCards.length > announced.playerCards) {
+        const card = playerCards[playerCards.length - 1]
+        speakVietnamese(`Nhà con, ${VOICE_RANK[card.rank]} ${SUIT_NAME[card.suit]}.`, onToast)
+      } else if (bankerCards.length > announced.bankerCards) {
+        const card = bankerCards[bankerCards.length - 1]
+        speakVietnamese(`Nhà cái, ${VOICE_RANK[card.rank]} ${SUIT_NAME[card.suit]}.`, onToast)
+      }
+    }
+
+    if (voiceEnabled && phase === 'result' && lastRound && announced.resultRound !== lastRound.round) {
+      const { hand } = lastRound
+      const result =
+        hand.winner === 'tie'
+          ? `Hòa, nhà con ${hand.playerTotal} điểm, nhà cái ${hand.bankerTotal} điểm.`
+          : `${hand.winner === 'player' ? 'Nhà con' : 'Nhà cái'} thắng, ${hand.playerTotal} điểm so với ${hand.bankerTotal} điểm.`
+      speakVietnamese(result, onToast)
+      announced.resultRound = lastRound.round
+    }
+
+    announced.playerCards = playerCards.length
+    announced.bankerCards = bankerCards.length
+    announced.tableId = table.id
+    announced.round = round
+  }, [bankerCards, lastRound, onToast, phase, playerCards, round, table.id, voiceEnabled])
+
+  useEffect(() => () => {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+  }, [])
+
+  function toggleVoice() {
+    if (voiceEnabled) {
+      window.speechSynthesis.cancel()
+      setVoiceEnabled(false)
+      return
+    }
+    if (!('speechSynthesis' in window)) {
+      onToast('Trình duyệt này không hỗ trợ giọng đọc tự động.', 'danger')
+      return
+    }
+    setVoiceEnabled(true)
+    speakVietnamese('Đã bật giọng đọc tiếng Việt.', onToast)
+  }
 
   function toggleFullscreen() {
     if (document.fullscreenElement) {
@@ -179,6 +287,18 @@ export function DealerStage({
               onClick={() => onToast('Bàn chơi đang dùng thiết lập mặc định: hiệu ứng chuyển động bật.')}
             >
               <Settings size={16} aria-hidden="true" />
+            </button>
+          </span>
+          <span className="bc-tool">
+            <button
+              type="button"
+              className="bc-iconBtn bc-iconBtnPlain"
+              aria-label={voiceEnabled ? 'Tắt giọng đọc tiếng Việt' : 'Bật giọng đọc tiếng Việt'}
+              aria-pressed={voiceEnabled}
+              title={voiceEnabled ? 'Tắt giọng đọc tiếng Việt' : 'Bật giọng đọc tiếng Việt'}
+              onClick={toggleVoice}
+            >
+              {voiceEnabled ? <Volume2 size={16} aria-hidden="true" /> : <VolumeX size={16} aria-hidden="true" />}
             </button>
           </span>
           <span className="bc-tool">

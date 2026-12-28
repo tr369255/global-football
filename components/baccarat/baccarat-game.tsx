@@ -73,6 +73,7 @@ export function BaccaratGame() {
           <div className="bc-tableColumn">
             <DealerStage
               table={config}
+              round={round}
               phase={phase}
               countdown={countdown}
               playerCards={playerCards}
