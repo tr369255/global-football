@@ -247,7 +247,7 @@ export function DealerStage({
       data-fullscreen={isFullscreen ? 'true' : undefined}
     >
       <Image
-        src="/images/dealer-stage.png"
+        src="/images/dealer-stage-2.jpg"
         alt="Người chia bài đang xếp bài lên bàn Baccarat trong studio trực tiếp"
         fill
         priority
