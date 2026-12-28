@@ -1688,8 +1688,8 @@
 
 .bc-shoe {
   position: absolute;
-  left: 50%;
-  bottom: 230px;
+  left: 56%;
+  top: 60%;
   width: 46px;
   height: 34px;
   transform: translateX(10px) skewX(-8deg);
@@ -1886,5 +1886,49 @@
 
   .bc-stageHint {
     display: none;
+  }
+}
+
+/* big face-down card flying from the dealer's hands to Player (left) / Banker (right) */
+.bc-flyCard {
+  position: absolute;
+  z-index: 6;
+  left: 52%;
+  top: 58%;
+  width: 64px;
+  height: 92px;
+  margin: -46px 0 0 -32px;
+  border-radius: 7px;
+  border: 3px solid #fff;
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,0.16) 0 4px, transparent 4px 9px),
+    linear-gradient(135deg, #b91c1c, #7f1d1d);
+  box-shadow: 0 10px 24px rgba(0,0,0,0.55);
+  pointer-events: none;
+  animation: bc-flyToSide 1s cubic-bezier(0.25, 0.75, 0.35, 1) forwards;
+  --bc-to-x: -200px;
+}
+
+.bc-flyCard[data-side='banker'] {
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,0.16) 0 4px, transparent 4px 9px),
+    linear-gradient(135deg, #1e3a8a, #0b1f5c);
+}
+
+@keyframes bc-flyToSide {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5) rotate(0deg);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(0, -10px) scale(1.15) rotate(-8deg);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--bc-to-x), var(--bc-to-y, 160px)) scale(0.55) rotate(-200deg);
   }
 }

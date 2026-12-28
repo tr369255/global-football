@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import Image from 'next/image'
 import { CircleHelp, Gift, Maximize, Minimize, Settings, Timer, Users, Volume2, VolumeX } from 'lucide-react'
 import { BET_SECONDS, formatMoney, handTotal, SUIT_NAME, type Card, type Side, type TableConfig } from '@/lib/baccarat'
@@ -143,6 +143,27 @@ export function DealerStage({
 }: DealerStageProps) {
   const stageRef = useRef<HTMLElement>(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [flyers, setFlyers] = useState<{ id: number; side: 'player' | 'banker' }[]>([])
+  const flyCount = useRef({ p: 0, b: 0, id: 0 })
+
+  useEffect(() => {
+    const c = flyCount.current
+    const added: { id: number; side: 'player' | 'banker' }[] = []
+    if (playerCards.length < c.p || bankerCards.length < c.b) {
+      c.p = playerCards.length
+      c.b = bankerCards.length
+      return
+    }
+    for (let i = c.p; i < playerCards.length; i++) added.push({ id: ++c.id, side: 'player' })
+    for (let i = c.b; i < bankerCards.length; i++) added.push({ id: ++c.id, side: 'banker' })
+    c.p = playerCards.length
+    c.b = bankerCards.length
+    if (!added.length) return
+    setFlyers((f) => [...f, ...added])
+    const ids = added.map((a) => a.id)
+    const t = setTimeout(() => setFlyers((f) => f.filter((x) => !ids.includes(x.id))), 1100)
+    return () => clearTimeout(t)
+  }, [playerCards.length, bankerCards.length])
   const [voiceEnabled, setVoiceEnabled] = useState(false)
   const announcedRef = useRef({
     tableId: table.id,
@@ -232,6 +253,19 @@ export function DealerStage({
     const node = stageRef.current
     if (!node) return
     node.requestFullscreen().catch(() => onToast('Trình duyệt không cho phép bật chế độ toàn màn hình.', 'danger'))
+  }
+
+  function flyTarget(side: 'player' | 'banker'): CSSProperties {
+    const stage = stageRef.current
+    const slot = stage?.querySelector(`.bc-handSlot[data-side='${side}'] .bc-handCards`)
+    if (!stage || !slot) return {}
+    const s = stage.getBoundingClientRect()
+    const r = slot.getBoundingClientRect()
+    const fromX = s.width * 0.52
+    const fromY = s.height * 0.58
+    const toX = r.left - s.left + r.width / 2
+    const toY = r.top - s.top + r.height / 2
+    return { ['--bc-to-x' as string]: `${Math.round(toX - fromX)}px`, ['--bc-to-y' as string]: `${Math.round(toY - fromY)}px` }
   }
 
   const winner = phase === 'result' && lastRound ? lastRound.hand.winner : null
@@ -330,6 +364,15 @@ export function DealerStage({
       ) : null}
 
       <div className="bc-shoe" data-phase={phase} aria-hidden="true" />
+      {flyers.map((f) => (
+        <span
+          key={f.id}
+          className="bc-flyCard"
+          data-side={f.side}
+          aria-hidden="true"
+          style={flyTarget(f.side)}
+        />
+      ))}
 
       <div className="bc-dealingArea">
         <HandSlot side="player" cards={playerCards} result={playerResult} />
