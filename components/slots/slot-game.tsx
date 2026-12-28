@@ -291,8 +291,6 @@ export function SlotGame() {
         rainCoins(30)
       } else if (freeEnded) {
         const won = freeWonRef.current
-        freeWonRef.current = 0
-        setFreeTotal(0)
         setOverlay({ kind: 'freeEnd', amount: won })
         sound.bigWin()
         if (won > 0) rainCoins(50)
@@ -460,7 +458,17 @@ export function SlotGame() {
             {overlay.kind === 'freeEnd' ? <div className="qh-megaNote">Kết thúc vòng quay miễn phí</div> : null}
             {overlay.preview ? <div className="qh-megaNote">(Xem thử, không cộng điểm)</div> : null}
           </div>
-          <button type="button" className="qh-btnCollect" onClick={() => setOverlay(null)}>
+          <button
+            type="button"
+            className="qh-btnCollect"
+            onClick={() => {
+              if (overlay.kind === 'freeEnd') {
+                freeWonRef.current = 0
+                setFreeTotal(0)
+              }
+              setOverlay(null)
+            }}
+          >
             {overlay.preview ? 'ĐÓNG' : overlay.kind === 'free' ? 'BẮT ĐẦU' : 'NHẬN THƯỞNG'}
           </button>
         </div>
