@@ -261,8 +261,8 @@ export function DealerStage({
     if (!stage || !slot) return {}
     const s = stage.getBoundingClientRect()
     const r = slot.getBoundingClientRect()
-    const fromX = s.width * 0.52
-    const fromY = s.height * 0.58
+    const fromX = s.width * 0.5
+    const fromY = s.height * 0.66
     const toX = r.left - s.left + r.width / 2
     const toY = r.top - s.top + r.height / 2
     return { ['--bc-to-x' as string]: `${Math.round(toX - fromX)}px`, ['--bc-to-y' as string]: `${Math.round(toY - fromY)}px` }

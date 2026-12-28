@@ -1893,8 +1893,8 @@
 .bc-flyCard {
   position: absolute;
   z-index: 6;
-  left: 52%;
-  top: 58%;
+  left: 50%;
+  top: 66%;
   width: 64px;
   height: 92px;
   margin: -46px 0 0 -32px;
