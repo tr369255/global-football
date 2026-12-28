@@ -13,6 +13,7 @@ export const NAV = [
   { href: "/players", label: "Cầu thủ" },
   { href: "/statistics", label: "Thống kê" },
   { href: "/predictions", label: "Dự đoán" },
+  { href: "/baccarat", label: "Baccarat" },
   { href: "/news", label: "Tin tức" },
 ];
 

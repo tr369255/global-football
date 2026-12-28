@@ -1,0 +1,238 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import Image from 'next/image'
+import { CircleHelp, Gift, Maximize, Minimize, Settings, Timer, Users } from 'lucide-react'
+import { BET_SECONDS, formatMoney, handTotal, type Card, type Side, type TableConfig } from '@/lib/baccarat'
+import { cx } from '@/lib/cx'
+import { PlayingCard } from './playing-card'
+import type { Phase, RoundResult, ToastTone } from './use-baccarat-tables'
+
+const RING_RADIUS = 33
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
+
+const PHASE_LABEL: Record<Phase, string> = {
+  betting: 'Đặt cược',
+  dealing: 'Chia bài',
+  result: 'Kết quả',
+}
+
+function TimerRing({ phase, countdown }: { phase: Phase; countdown: number }) {
+  const progress = phase === 'betting' ? Math.max(0, countdown) / BET_SECONDS : 1
+
+  return (
+    <div className="bc-timerWrap">
+      <div
+        className="bc-timer"
+        data-phase={phase}
+        role="timer"
+        aria-label={phase === 'betting' ? `Còn ${countdown} giây để đặt cược` : PHASE_LABEL[phase]}
+      >
+        <svg viewBox="0 0 76 76" aria-hidden="true">
+          <circle className="bc-timerTrack" cx="38" cy="38" r={RING_RADIUS} fill="none" strokeWidth="5" />
+          <circle
+            className="bc-timerProgress"
+            cx="38"
+            cy="38"
+            r={RING_RADIUS}
+            fill="none"
+            strokeWidth="5"
+            strokeDasharray={RING_CIRCUMFERENCE}
+            strokeDashoffset={RING_CIRCUMFERENCE * (1 - progress)}
+          />
+        </svg>
+        <span className="bc-timerValue">{phase === 'betting' ? countdown : phase === 'dealing' ? '…' : '✓'}</span>
+      </div>
+      <span className="bc-timerLabel" data-phase={phase}>
+        {PHASE_LABEL[phase]}
+      </span>
+    </div>
+  )
+}
+
+interface HandSlotProps {
+  side: Side
+  cards: Card[]
+  result?: 'win' | 'lose' | 'tie'
+}
+
+function HandSlot({ side, cards, result }: HandSlotProps) {
+  const total = cards.length >= 2 ? handTotal(cards) : null
+  const placeholders = Math.max(0, 2 - cards.length)
+
+  return (
+    <div className="bc-handSlot" data-side={side} data-result={result}>
+      <div className="bc-handHead">
+        <span className="bc-handName">{side === 'player' ? 'NHÀ CON' : 'NHÀ CÁI'}</span>
+        <span className="bc-handTotal" data-side={side} data-empty={total === null ? 'true' : undefined}>
+          {total === null ? '–' : total}
+        </span>
+      </div>
+      <div className="bc-handCards">
+        {cards.map((card, index) => (
+          <PlayingCard key={`${card.rank}-${card.suit}-${index}`} card={card} />
+        ))}
+        {Array.from({ length: placeholders }).map((_, index) => (
+          <span key={`slot-${index}`} className="bc-cardSlot" aria-hidden="true" />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+interface DealerStageProps {
+  table: TableConfig
+  phase: Phase
+  countdown: number
+  playerCards: Card[]
+  bankerCards: Card[]
+  lastRound: RoundResult | null
+  onOpenRules: () => void
+  onToast: (text: string, tone?: ToastTone) => void
+}
+
+const WINNER_TITLE = {
+  player: 'NHÀ CON THẮNG',
+  banker: 'NHÀ CÁI THẮNG',
+  tie: 'HÒA',
+} as const
+
+export function DealerStage({
+  table,
+  phase,
+  countdown,
+  playerCards,
+  bankerCards,
+  lastRound,
+  onOpenRules,
+  onToast,
+}: DealerStageProps) {
+  const stageRef = useRef<HTMLElement>(null)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+
+  useEffect(() => {
+    const handleChange = () => setIsFullscreen(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', handleChange)
+    return () => document.removeEventListener('fullscreenchange', handleChange)
+  }, [])
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen()
+      return
+    }
+    const node = stageRef.current
+    if (!node) return
+    node.requestFullscreen().catch(() => onToast('Trình duyệt không cho phép bật chế độ toàn màn hình.', 'danger'))
+  }
+
+  const winner = phase === 'result' && lastRound ? lastRound.hand.winner : null
+  const playerResult = winner ? (winner === 'tie' ? 'tie' : winner === 'player' ? 'win' : 'lose') : undefined
+  const bankerResult = winner ? (winner === 'tie' ? 'tie' : winner === 'banker' ? 'win' : 'lose') : undefined
+  const net = lastRound ? lastRound.net : 0
+
+  return (
+    <section
+      ref={stageRef}
+      className="bc-stage"
+      aria-label={`Sòng bài trực tiếp Baccarat ${table.roomCode}, bàn ${table.index} ${table.city}`}
+      data-fullscreen={isFullscreen ? 'true' : undefined}
+    >
+      <Image
+        src="/images/dealer-stage.png"
+        alt="Người chia bài đang xếp bài lên bàn Baccarat trong studio trực tiếp"
+        fill
+        priority
+        sizes="(min-width: 1200px) 70vw, 100vw"
+        className="bc-stageImage"
+      />
+      <div className="bc-stageScrim" aria-hidden="true" />
+
+      <div className="bc-stageTop">
+        <TimerRing phase={phase} countdown={countdown} />
+        <div className="bc-stageTools">
+          <span className="bc-tool">
+            <button
+              type="button"
+              className="bc-iconBtn bc-iconBtnPlain"
+              aria-label="Ưu đãi thành viên"
+              onClick={() => onToast('Ưu đãi thành viên: hoàn trả 1% tổng cược mỗi ngày (tiền ảo trong bản chơi thử).')}
+            >
+              <Gift size={16} aria-hidden="true" />
+            </button>
+          </span>
+          <span className="bc-tool">
+            <button
+              type="button"
+              className="bc-iconBtn bc-iconBtnPlain"
+              aria-label="Luật chơi và tỷ lệ trả thưởng"
+              onClick={onOpenRules}
+            >
+              <CircleHelp size={16} aria-hidden="true" />
+            </button>
+          </span>
+          <span className="bc-tool">
+            <button
+              type="button"
+              className="bc-iconBtn bc-iconBtnPlain"
+              aria-label="Cài đặt bàn chơi"
+              onClick={() => onToast('Bàn chơi đang dùng thiết lập mặc định: hiệu ứng chuyển động bật.')}
+            >
+              <Settings size={16} aria-hidden="true" />
+            </button>
+          </span>
+          <span className="bc-tool">
+            <button
+              type="button"
+              className="bc-iconBtn bc-iconBtnPlain"
+              aria-label={isFullscreen ? 'Thoát toàn màn hình' : 'Xem toàn màn hình'}
+              onClick={toggleFullscreen}
+            >
+              {isFullscreen ? <Minimize size={16} aria-hidden="true" /> : <Maximize size={16} aria-hidden="true" />}
+            </button>
+          </span>
+        </div>
+      </div>
+
+      {phase === 'result' && lastRound ? (
+        <div className="bc-resultBanner" data-winner={lastRound.hand.winner} aria-hidden="true">
+          <span className="bc-resultTitle">{WINNER_TITLE[lastRound.hand.winner]}</span>
+          <span className="bc-resultScore">
+            {lastRound.hand.playerTotal} – {lastRound.hand.bankerTotal}
+          </span>
+          {lastRound.staked > 0 ? (
+            <span className="bc-resultNet" data-tone={net >= 0 ? 'up' : 'down'}>
+              {net >= 0 ? '+' : ''}
+              {formatMoney(net)}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="bc-dealingArea">
+        <HandSlot side="player" cards={playerCards} result={playerResult} />
+        <HandSlot side="banker" cards={bankerCards} result={bankerResult} />
+      </div>
+
+      <div className="bc-stageFooter">
+        <div>
+          <p className="bc-roomTitle">
+            Baccarat <span>{table.roomCode}</span>
+          </p>
+          <ul className="bc-roomMeta">
+            <li>ID: {table.roomId}</li>
+            <li>
+              <Timer size={11} aria-hidden="true" /> Chia bài 0,65 giây/lá
+            </li>
+            <li>
+              <Users size={11} aria-hidden="true" /> {table.viewers} đang xem
+            </li>
+          </ul>
+        </div>
+        <span className={cx('bc-stageHint')} data-phase={phase}>
+          {phase === 'betting' ? 'Chọn chip và bấm vào cửa muốn cược' : 'Kết quả sẽ tự động chuyển ván sau ít giây'}
+        </span>
+      </div>
+    </section>
+  )
+}
