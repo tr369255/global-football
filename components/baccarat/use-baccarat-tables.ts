@@ -77,6 +77,8 @@ export interface TableState {
   history: HistoryEntry[]
   lastRound: RoundResult | null
   slips: Slip[]
+  /** Mốc bắt đầu cửa nhận cược của ván hiện tại theo nhịp cố định của bàn (ms); 0 nghĩa là chưa hẹn. */
+  slotAt: number
   /** Mốc thời gian (ms) của bước tự động kế tiếp; 0 nghĩa là chưa hẹn giờ. */
   nextAt: number
 }
@@ -86,7 +88,7 @@ export interface GameState {
   activeIndex: number
   now: number
   rulesOpen: boolean
-  toast: Toast | null
+  toasts: Toast[]
   toastSeq: number
 }
 
@@ -107,8 +109,18 @@ export type GameAction =
 const REVEAL_MS = 650
 const SETTLE_MS = 800
 const RESULT_MS = 6500
+const TOAST_MS = 3600
 /** Bàn sau bắt đầu lệch 5 giây so với bàn trước để các bàn không trùng nhịp chia bài. */
 const STAGGER_SECONDS = 5
+/** Số lá tối đa của một ván: 2 lá mỗi cửa, cộng tối đa 1 lá rút thêm cho mỗi cửa. */
+const MAX_DEAL_CARDS = 6
+/** Thời gian dài nhất cho phần chia bài và trả kết quả: lật tối đa 6 lá, chốt bài, xem kết quả. */
+const DEAL_RESULT_MS = MAX_DEAL_CARDS * REVEAL_MS + SETTLE_MS + RESULT_MS
+/**
+ * Độ dài cố định của một ván trên mỗi bàn: đủ 20 giây nhận cược và phần chia bài/trả kết quả dài nhất.
+ * Mọi bàn cùng nhịp này nên độ lệch 5 giây giữa các bàn không trôi theo số lá rút được.
+ */
+export const ROUND_MS = BET_SECONDS * 1000 + DEAL_RESULT_MS
 
 interface Notice {
   text: string
@@ -168,24 +180,36 @@ function createTable(config: TableConfig): TableState {
     history,
     lastRound: null,
     slips: SLIP_SEEDS.map((seed) => ({ ...seed, auto: false, wins: 0, losses: 0, staked: 0 })),
+    slotAt: 0,
     nextAt: 0,
   }
 }
 
-function createInitialState(): GameState {
+export function createInitialState(): GameState {
   return {
     tables: TABLES.map(createTable),
     activeIndex: 0,
     now: 0,
     rulesOpen: false,
-    toast: null,
+    toasts: [],
     toastSeq: 0,
   }
 }
 
+/** Xếp thêm thông báo vào danh sách đang hiển thị; mỗi thông báo có id riêng để đóng đúng lượt. */
+function withToasts(state: GameState, notices: Notice[]): GameState {
+  if (notices.length === 0) return state
+  let seq = state.toastSeq
+  const toasts = notices.map((notice) => {
+    seq += 1
+    const tone: ToastTone = notice.tone ?? 'info'
+    return { id: seq, text: notice.text, tone }
+  })
+  return { ...state, toasts: [...state.toasts, ...toasts], toastSeq: seq }
+}
+
 function withToast(state: GameState, text: string, tone: ToastTone = 'info'): GameState {
-  const id = state.toastSeq + 1
-  return { ...state, toast: { id, text, tone }, toastSeq: id }
+  return withToasts(state, [{ text, tone }])
 }
 
 function applyBeat(state: GameState, beat: Beat): GameState {
@@ -266,7 +290,7 @@ function clearBets(table: TableState): TableState {
   }
 }
 
-function settleRound(table: TableState, now: number): TableState {
+function settleRound(table: TableState): TableState {
   if (table.phase !== 'dealing' || !table.hand) return table
   const hand = table.hand
 
@@ -317,11 +341,11 @@ function settleRound(table: TableState, now: number): TableState {
       returned,
       net: returned - staked,
     },
-    nextAt: now + RESULT_MS,
+    nextAt: table.slotAt + ROUND_MS,
   }
 }
 
-function nextRound(table: TableState, now: number): Beat {
+function nextRound(table: TableState, slotAt: number): Beat {
   const shoe = table.shoe.length >= 24 ? table.shoe : createShoe()
   const maxBet = table.config.maxBet
   let balance = table.balance
@@ -358,7 +382,8 @@ function nextRound(table: TableState, now: number): Beat {
     hand: null,
     revealIndex: 0,
     lastRound: null,
-    nextAt: now + BET_SECONDS * 1000,
+    slotAt,
+    nextAt: slotAt + BET_SECONDS * 1000,
   }
 
   if (skipped > 0) {
@@ -373,10 +398,17 @@ function nextRound(table: TableState, now: number): Beat {
   return { table: next }
 }
 
+/** Mốc mở ván kế tiếp của bàn, giữ đúng pha lệch; bỏ qua cửa nhận cược đã trôi qua trọn (vd. tab bị ẩn lâu). */
+function nextRoundSlot(slotAt: number, now: number): number {
+  let next = slotAt + ROUND_MS
+  while (next + BET_SECONDS * 1000 <= now) next += ROUND_MS
+  return next
+}
+
 function advanceTable(table: TableState, now: number): Beat {
   if (table.nextAt === 0) {
-    const stagger = (table.config.index - 1) * STAGGER_SECONDS * 1000
-    return { table: { ...table, nextAt: now + BET_SECONDS * 1000 - stagger } }
+    const slotAt = now - (table.config.index - 1) * STAGGER_SECONDS * 1000
+    return { table: { ...table, slotAt, nextAt: slotAt + BET_SECONDS * 1000 } }
   }
   if (now < table.nextAt) return { table }
 
@@ -389,29 +421,30 @@ function advanceTable(table: TableState, now: number): Beat {
       const revealIndex = table.revealIndex + 1
       return { table: { ...table, revealIndex, nextAt: now + (revealIndex >= totalCards ? SETTLE_MS : REVEAL_MS) } }
     }
-    return { table: settleRound(table, now) }
+    return { table: settleRound(table) }
   }
 
-  return nextRound(table, now)
+  const slotAt = nextRoundSlot(table.slotAt, now)
+  if (slotAt > now) return { table: { ...table, nextAt: slotAt } }
+  return nextRound(table, slotAt)
 }
 
 function clock(state: GameState, now: number): GameState {
-  let notice: Notice | undefined
+  const notices: Notice[] = []
   let changed = false
 
   const tables = state.tables.map((table) => {
     const beat = advanceTable(table, now)
-    if (beat.notice) notice = beat.notice
+    if (beat.notice) notices.push(beat.notice)
     if (beat.table !== table) changed = true
     return beat.table
   })
 
   if (!changed && state.now === now) return state
-  const next: GameState = { ...state, tables, now }
-  return notice ? withToast(next, notice.text, notice.tone) : next
+  return withToasts({ ...state, tables, now }, notices)
 }
 
-function gameReducer(state: GameState, action: GameAction): GameState {
+export function gameReducer(state: GameState, action: GameAction): GameState {
   const active = state.tables[state.activeIndex]
 
   switch (action.type) {
@@ -473,7 +506,10 @@ function gameReducer(state: GameState, action: GameAction): GameState {
       return withToast(state, action.text, action.tone ?? 'info')
 
     case 'DISMISS_TOAST':
-      return state.toast && state.toast.id === action.id ? { ...state, toast: null } : state
+      // Thông báo được xếp theo id tăng dần nên hết giờ thì đóng cả cụm đang hiển thị tính tới id này.
+      return state.toasts.some((toast) => toast.id <= action.id)
+        ? { ...state, toasts: state.toasts.filter((toast) => toast.id > action.id) }
+        : state
 
     default:
       return state
@@ -487,26 +523,33 @@ export function tableCountdown(table: TableState, now: number): number {
   return Math.max(0, Math.ceil((table.nextAt - now) / 1000))
 }
 
+/** Độ trễ tới lần cập nhật kế tiếp: mốc sớm nhất sắp tới, tối đa 1 giây để đồng hồ đếm luôn mới. */
+export function nextTickDelay(tables: TableState[], now: number): number {
+  let wait = 1000
+  for (const table of tables) {
+    const due = table.nextAt === 0 ? 0 : table.nextAt - now
+    if (due < wait) wait = due
+  }
+  return Math.max(40, wait)
+}
+
 export function useBaccaratTables() {
   const [state, dispatch] = useReducer(gameReducer, undefined, createInitialState)
 
   useEffect(() => {
-    const now = Date.now()
-    let wait = 1000
-    for (const table of state.tables) {
-      const due = table.nextAt === 0 ? 0 : table.nextAt - now
-      if (due < wait) wait = due
-    }
-    const timer = window.setTimeout(() => dispatch({ type: 'CLOCK', now: Date.now() }), Math.max(40, wait))
+    const timer = window.setTimeout(
+      () => dispatch({ type: 'CLOCK', now: Date.now() }),
+      nextTickDelay(state.tables, Date.now()),
+    )
     return () => window.clearTimeout(timer)
   }, [state.tables])
 
   useEffect(() => {
-    if (!state.toast) return undefined
-    const toastId = state.toast.id
-    const timer = window.setTimeout(() => dispatch({ type: 'DISMISS_TOAST', id: toastId }), 3600)
+    const latest = state.toasts[state.toasts.length - 1]
+    if (!latest) return undefined
+    const timer = window.setTimeout(() => dispatch({ type: 'DISMISS_TOAST', id: latest.id }), TOAST_MS)
     return () => window.clearTimeout(timer)
-  }, [state.toast])
+  }, [state.toasts])
 
   return { state, dispatch }
 }

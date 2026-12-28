@@ -17,7 +17,7 @@ import { tableCountdown, useBaccaratTables, type ToastTone } from './use-baccara
 
 export function BaccaratGame() {
   const { state, dispatch } = useBaccaratTables()
-  const { tables, activeIndex, now, rulesOpen, toast } = state
+  const { tables, activeIndex, now, rulesOpen, toasts } = state
   const table = tables[activeIndex]
   const { config, phase, round, balance, chip, pending, hand, revealIndex, history, lastRound, slips } = table
   const countdown = tableCountdown(table, now)
@@ -122,11 +122,13 @@ export function BaccaratGame() {
         {outcomeAnnouncement}
       </p>
 
-      {toast ? (
+      {toasts.length > 0 ? (
         <div className="bc-toastRegion" role="status" aria-live="polite">
-          <div className={cx('bc-flash', 'bc-toast')} data-tone={toast.tone}>
-            {toast.text}
-          </div>
+          {toasts.map((toast) => (
+            <div key={toast.id} className={cx('bc-flash', 'bc-toast')} data-tone={toast.tone}>
+              {toast.text}
+            </div>
+          ))}
         </div>
       ) : null}
 
