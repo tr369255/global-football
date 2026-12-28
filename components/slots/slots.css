@@ -197,7 +197,7 @@
 }
 @keyframes qh-spinRays { to { transform: rotate(360deg); } }
 .qh-megaBadge { position: relative; z-index: 2; animation: qh-popScale 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-.qh-megaChest { width: 190px; height: 190px; object-fit: contain; mix-blend-mode: lighten; animation: qh-bob 1.6s ease-in-out infinite; }
+.qh-megaChest { width: 190px; height: 190px; object-fit: contain; filter: drop-shadow(0 0 24px rgba(255,200,0,0.6)); animation: qh-bob 1.6s ease-in-out infinite; }
 @keyframes qh-bob { 50% { transform: translateY(-8px) scale(1.04); } }
 .qh-megaTitle {
   font-size: 64px; font-weight: 900; line-height: 1.1;
@@ -233,7 +233,7 @@
 .qh-pays li { display: flex; align-items: center; gap: 10px; background: #140520; border: 1px solid #5c3a00; border-radius: 10px; padding: 6px 10px; }
 .qh-pays li img { width: 48px; height: 48px; object-fit: contain; mix-blend-mode: lighten; }
 .qh-pays li b { display: block; color: #ffd700; font-size: 14px; }
-.qh-pays li small { color: #ddd; font-size: 12px; }
+.qh-pays li small { display: block; color: #ddd; font-size: 12px; margin-top: 2px; }
 .qh-pays .qh-btnCollect { display: block; margin: 14px auto 0; }
 
 @media (max-width: 600px) {

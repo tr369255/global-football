@@ -218,7 +218,7 @@ export function SlotGame() {
 
     for (let r = 0; r < REELS; r++) setTimeout(() => sound.stop(r), BASE_MS + r * STAGGER_MS - 60)
 
-    const doneAt = BASE_MS + (REELS - 1) * STAGGER_MS + 80
+    const doneAt = BASE_MS + (REELS - 1) * STAGGER_MS + 20
     setTimeout(() => {
       setGrid(next)
       setStrips(next.map((col, reel) => ({ items: col, spinning: false, duration: 0, id: id * 10 + reel })))
@@ -378,7 +378,7 @@ export function SlotGame() {
           <div className="qh-megaBadge">
             {overlay.kind === 'jackpot' ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img className="qh-megaChest" src="/slots/chest.webp" alt="" />
+              <img className="qh-megaChest" src="/slots/chest-cut.webp" alt="" />
             ) : null}
             <div className="qh-megaTitle">{overlay.kind === 'jackpot' ? 'NỔ HŨ!' : 'THẮNG LỚN!'}</div>
             <div className="qh-megaPrize">+{formatPoints(overlay.amount)}</div>
