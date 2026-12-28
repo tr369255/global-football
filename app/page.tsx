@@ -21,6 +21,9 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-[#0B0F19] pb-40 text-white lg:pb-10">
       <VisitTracker />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({"@context":"https://schema.org","@type":"WebSite","name":"GLOBAL FOOTBALL","url":"https://global-football.vercel.app/","description":"Tỷ số, lịch thi đấu và tin tức bóng đá quốc tế"})}} />
+      <h1>GLOBAL FOOTBALL - Tỷ số, lịch thi đấu và tin tức bóng đá quốc tế</h1>
+      <p>Theo dõi tỷ số bóng đá trực tuyến, lịch thi đấu đầy đủ và tin tức bóng đá quốc tế mới nhất mỗi ngày tại GLOBAL FOOTBALL.</p>
       <HomeClient />
 
       <section className="mx-auto mt-8 max-w-7xl px-3">

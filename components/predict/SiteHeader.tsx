@@ -15,6 +15,7 @@ export const MENU = [
   { href: "/teams", label: "Đội bóng" },
   { href: "/players", label: "Cầu thủ" },
   { href: "/predictions", label: "Dự đoán" },
+  { href: "/baccarat", label: "Baccarat" },
   { href: "/news", label: "Tin tức" },
   { href: "/bongda", label: "Livescore" },
   { href: "/wallet", label: "Ví của tôi" },

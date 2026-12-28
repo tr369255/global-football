@@ -1,0 +1,523 @@
+/* Bổ sung cho baccarat.css: bảng màu, phủ toàn màn hình và các điều khiển thay cho Primer. */
+
+.bc-app {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  height: 100dvh;
+  font-family: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --bgColor-inset: #060b15;
+  --bgColor-default: #0b1322;
+  --bgColor-muted: #111b2e;
+  --bgColor-emphasis: #182640;
+  --bgColor-black: #000000;
+  --bgColor-white: #ffffff;
+  --bgColor-neutral-muted: rgba(148, 163, 184, 0.16);
+  --bgColor-neutral-emphasis: #64748b;
+  --bgColor-accent-emphasis: #1f6fe0;
+  --bgColor-success-emphasis: #14a35a;
+  --bgColor-danger-emphasis: #d92d3a;
+  --bgColor-danger-muted: rgba(217, 45, 58, 0.16);
+  --bgColor-attention-emphasis: #d99a1f;
+  --bgColor-done-emphasis: #7c4ddb;
+
+  --fgColor-default: #e6edf7;
+  --fgColor-muted: #8b9bb4;
+  --fgColor-onEmphasis: #ffffff;
+  --fgColor-accent: #5aa2ff;
+  --fgColor-success: #34d399;
+  --fgColor-danger: #ff7070;
+  --fgColor-attention: #f5b83d;
+  --fgColor-done: #b593ff;
+
+  --borderColor-default: #263449;
+  --borderColor-muted: rgba(148, 163, 184, 0.18);
+  --borderColor-emphasis: #3a4d6b;
+  --borderColor-accent-emphasis: #2f6fd0;
+  --borderColor-success-emphasis: #1f8a52;
+  --borderColor-danger-emphasis: #c33a3a;
+  --borderColor-attention-emphasis: #b07a1a;
+  --borderColor-attention-muted: rgba(245, 184, 61, 0.38);
+  --borderColor-done-emphasis: #6b46c1;
+
+  --borderRadius-medium: 6px;
+  --borderRadius-large: 10px;
+  --borderRadius-full: 999px;
+
+  --shadow-resting-small: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-resting-medium: 0 6px 18px rgba(0, 0, 0, 0.45);
+  --shadow-floating-small: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --focus-outline: 2px solid #5aa2ff;
+}
+
+/* ───────────────────────── Nút và nhãn ───────────────────────── */
+
+.bc-iconBtn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-medium);
+  background: linear-gradient(180deg, var(--bgColor-emphasis), var(--bgColor-muted));
+  color: var(--fgColor-default);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.bc-iconBtn:hover:not(:disabled) {
+  border-color: var(--borderColor-emphasis);
+  color: var(--fgColor-attention);
+}
+
+.bc-iconBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.bc-iconBtn:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 1px;
+}
+
+.bc-iconBtnPlain {
+  width: 28px;
+  height: 28px;
+  border-color: transparent;
+  background: transparent;
+  color: inherit;
+}
+
+.bc-iconBtnPlain:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--bgColor-neutral-muted);
+  color: var(--fgColor-default);
+}
+
+.bc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-medium);
+  background: linear-gradient(180deg, var(--bgColor-emphasis), var(--bgColor-muted));
+  color: var(--fgColor-default);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.bc-btn:hover:not(:disabled) {
+  border-color: var(--borderColor-emphasis);
+  filter: brightness(1.1);
+}
+
+.bc-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.bc-btn:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 1px;
+}
+
+.bc-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.bc-btnPrimary {
+  border-color: var(--borderColor-success-emphasis);
+  background: linear-gradient(180deg, var(--bgColor-success-emphasis), color-mix(in srgb, var(--bgColor-success-emphasis) 72%, var(--bgColor-inset)));
+  color: var(--fgColor-onEmphasis);
+}
+
+.bc-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border: 1px solid var(--borderColor-attention-muted);
+  border-radius: var(--borderRadius-full);
+  background: color-mix(in srgb, var(--bgColor-attention-emphasis) 18%, transparent);
+  color: var(--fgColor-attention);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.bc-counter {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--borderColor-muted);
+  border-radius: var(--borderRadius-full);
+  background: var(--bgColor-neutral-muted);
+  color: var(--fgColor-default);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.bc-avatar {
+  border-radius: var(--borderRadius-full);
+  object-fit: cover;
+}
+
+.bc-switch {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--borderColor-emphasis);
+  border-radius: var(--borderRadius-full);
+  background: var(--bgColor-neutral-muted);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.bc-switchKnob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--borderRadius-full);
+  background: var(--fgColor-muted);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.bc-switch[aria-checked='true'] {
+  border-color: var(--borderColor-success-emphasis);
+  background: var(--bgColor-success-emphasis);
+}
+
+.bc-switch[aria-checked='true'] .bc-switchKnob {
+  background: var(--fgColor-onEmphasis);
+  transform: translateX(14px);
+}
+
+.bc-switch:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 2px;
+}
+
+.bc-flash {
+  padding: 9px 14px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 8px;
+  background: var(--bgColor-muted);
+  color: var(--fgColor-default);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.bc-flash[data-tone='success'] {
+  border-color: var(--borderColor-success-emphasis);
+  background: color-mix(in srgb, var(--bgColor-success-emphasis) 22%, var(--bgColor-default));
+  color: #9df0c2;
+}
+
+.bc-flash[data-tone='danger'] {
+  border-color: var(--borderColor-danger-emphasis);
+  background: color-mix(in srgb, var(--bgColor-danger-emphasis) 24%, var(--bgColor-default));
+  color: #ffb9b9;
+}
+
+/* ───────────────────────── Chọn bàn ───────────────────────── */
+
+.bc-tableBar {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0 8px 8px;
+}
+
+.bc-tableTab {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px 9px 7px;
+  border: 1px solid var(--borderColor-muted);
+  border-radius: var(--borderRadius-medium);
+  background: var(--bgColor-muted);
+  color: var(--fgColor-default);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.bc-tableTab:hover {
+  border-color: var(--borderColor-emphasis);
+}
+
+.bc-tableTab[aria-pressed='true'] {
+  border-color: var(--fgColor-attention);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bgColor-attention-emphasis) 22%, var(--bgColor-muted)), var(--bgColor-muted));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fgColor-attention) 45%, transparent);
+}
+
+.bc-tableTab:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 1px;
+}
+
+.bc-tableTabHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bc-tableTabName {
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bc-tableTabStatus {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: var(--borderRadius-full);
+  background: color-mix(in srgb, var(--fgColor-success) 16%, transparent);
+  color: var(--fgColor-success);
+  font-size: 9.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.bc-tableTabStatus[data-phase='dealing'] {
+  background: color-mix(in srgb, var(--fgColor-attention) 16%, transparent);
+  color: var(--fgColor-attention);
+}
+
+.bc-tableTabStatus[data-phase='result'] {
+  background: color-mix(in srgb, var(--fgColor-done) 18%, transparent);
+  color: var(--fgColor-done);
+}
+
+.bc-tableTabMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  color: var(--fgColor-muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.bc-tableTabBalance {
+  overflow: hidden;
+  color: var(--fgColor-attention);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+
+/* ───────────────────────── Hộp thoại luật chơi ───────────────────────── */
+
+.bc-dialogBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(2, 6, 14, 0.74);
+  backdrop-filter: blur(3px);
+  animation: bc-riseIn 0.2s ease-out both;
+}
+
+.bc-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(860px, 100%);
+  max-height: min(84dvh, 760px);
+  overflow: hidden;
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-large);
+  background: var(--bgColor-default);
+  box-shadow: var(--shadow-floating-small);
+}
+
+.bc-dialogHead {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px 12px 20px;
+  border-bottom: 1px solid var(--borderColor-muted);
+  background: linear-gradient(180deg, var(--bgColor-emphasis), var(--bgColor-default));
+}
+
+.bc-dialogTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--fgColor-default);
+}
+
+.bc-dialogSub {
+  margin: 2px 0 0;
+  color: var(--fgColor-muted);
+  font-size: 11.5px;
+}
+
+.bc-dialogClose {
+  margin-left: auto;
+}
+
+.bc-dialogBody {
+  flex: 1;
+  min-height: 0;
+  padding: 16px 20px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.bc-dialogFoot {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--borderColor-muted);
+  background: var(--bgColor-muted);
+}
+
+.bc-rules ul {
+  list-style: disc;
+}
+
+.bc-tableLimits {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bc-tableLimits li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 8px;
+  border: 1px solid var(--borderColor-muted);
+  border-radius: var(--borderRadius-medium);
+  background: var(--bgColor-muted);
+  color: var(--fgColor-muted);
+  font-size: 11.5px;
+}
+
+.bc-tableLimits b {
+  color: var(--fgColor-attention);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────────────────────── Responsive bổ sung ───────────────────────── */
+
+@media (max-width: 760px) {
+  .bc-tableBar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: 96px;
+    overflow-y: auto;
+  }
+
+  .bc-tableTabMeta {
+    font-size: 9.5px;
+  }
+}
+
+/* Ở khung 960–1040px (như tab xem trước) vẫn giữ cột RoadBet và bảng cầu, tray chip tự xuống dòng. */
+@media (min-width: 761px) and (max-width: 1040px) {
+  .bc-aside {
+    display: flex;
+    width: 232px;
+  }
+
+  .bc-topBarMeta {
+    display: inline;
+    font-size: 11px;
+  }
+
+  .bc-topBarMetaExtra {
+    display: none;
+  }
+
+  .bc-tray {
+    flex-wrap: wrap;
+    row-gap: 5px;
+  }
+
+  .bc-chips {
+    flex: 1;
+  }
+}
+
+@media (max-width: 600px) {
+  .bc-topBarTitle {
+    font-size: 14px;
+  }
+
+  .bc-topBarRight .bc-label {
+    display: none;
+  }
+
+  .bc-tableTab {
+    padding: 5px 7px 6px;
+  }
+
+  .bc-tableTabName {
+    font-size: 10.5px;
+  }
+
+  .bc-tableTabStatus {
+    padding: 1px 5px;
+    font-size: 9px;
+  }
+
+  .bc-tray {
+    flex-wrap: wrap;
+    row-gap: 5px;
+  }
+
+  .bc-chips {
+    flex: 1;
+  }
+
+  .bc-chip {
+    width: 30px;
+    height: 30px;
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bc-dialogBackdrop {
+    animation: none;
+  }
+}
