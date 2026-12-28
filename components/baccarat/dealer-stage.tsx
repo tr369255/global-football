@@ -246,16 +246,13 @@ export function DealerStage({
       aria-label={`Sòng bài trực tiếp Baccarat ${table.roomCode}, bàn ${table.index} ${table.city}`}
       data-fullscreen={isFullscreen ? 'true' : undefined}
     >
-      <video
-        className="bc-stageImage bc-stageVideo"
-        src="/videos/dealer.mp4"
-        poster="/videos/dealer-poster.jpg"
-        autoPlay
-        muted
-        loop
-        playsInline
-        preload="auto"
-        aria-hidden="true"
+      <Image
+        src="/images/dealer-stage.png"
+        alt="Người chia bài đang xếp bài lên bàn Baccarat trong studio trực tiếp"
+        fill
+        priority
+        sizes="(min-width: 1200px) 70vw, 100vw"
+        className="bc-stageImage"
       />
       <div className="bc-stageScrim" aria-hidden="true" />
 
