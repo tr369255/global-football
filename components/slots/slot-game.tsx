@@ -300,12 +300,17 @@ export function SlotGame() {
     }, doneAt)
   }, [spinning, balance, bet, grid, sound, rainCoins, freeLeft, freeTotal])
 
+  const spinRef = useRef(spin)
+  spinRef.current = spin
+
   // auto spin loop
   useEffect(() => {
     if ((!auto && freeLeft === 0) || spinning || overlay) return
-    const t = setTimeout(() => (autoRef.current || freeLeft > 0) && spin(), result && result.total > 0 ? 1300 : 650)
+    // spinRef always holds the latest spin(); keeping spin out of the deps stops re-renders
+    // (jackpot ticker, win-line cycling) from cancelling the pending auto/free spin
+    const t = setTimeout(() => spinRef.current(), result && result.total > 0 ? 1300 : 650)
     return () => clearTimeout(t)
-  }, [auto, spinning, overlay, result, spin, freeLeft])
+  }, [auto, spinning, overlay, result, freeLeft])
 
   const activeLine = result && result.lines.length ? result.lines[lineIdx % result.lines.length] : null
 
