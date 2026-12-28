@@ -662,7 +662,23 @@
   background: var(--bgColor-white);
   color: var(--bgColor-black);
   box-shadow: var(--shadow-resting-medium);
-  animation: bc-dealIn 0.36s ease-out both;
+  animation: bc-dealFly 0.95s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+  transform-style: preserve-3d;
+}
+
+/* card back shown while the card is flying from the dealer, then flips away */
+.bc-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,0.14) 0 3px, transparent 3px 7px),
+    linear-gradient(135deg, #1e3a8a, #0b1f5c);
+  border: 2px solid #fff;
+  box-sizing: border-box;
+  animation: bc-cardBack 0.95s linear both;
+  pointer-events: none;
 }
 
 .bc-cardRed {
@@ -1635,6 +1651,78 @@
 
 /* ───────────────────────── Motion ───────────────────────── */
 
+@keyframes bc-dealFly {
+  0% {
+    opacity: 0;
+    transform: translate(var(--bc-fly-x, 140px), -170px) rotate(-28deg) scale(0.55);
+  }
+  12% {
+    opacity: 1;
+  }
+  60% {
+    transform: translate(0, 0) rotate(0deg) scale(1) rotateY(0deg);
+  }
+  78% {
+    transform: rotateY(90deg);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg);
+  }
+}
+
+@keyframes bc-cardBack {
+  0%,
+  77% {
+    opacity: 1;
+  }
+  78%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.bc-handSlot[data-side='banker'] .bc-card {
+  --bc-fly-x: 40px;
+}
+
+.bc-shoe {
+  position: absolute;
+  left: 50%;
+  bottom: 230px;
+  width: 46px;
+  height: 34px;
+  transform: translateX(10px) skewX(-8deg);
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.25) 0 2px, transparent 2px 5px),
+    linear-gradient(135deg, #1e3a8a, #0b1f5c);
+  box-shadow: 0 0 0 2px rgba(255,255,255,0.7), 0 6px 14px rgba(0,0,0,0.5);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.bc-shoe[data-phase='dealing'] {
+  animation: bc-shoePulse 0.65s ease-in-out infinite;
+}
+
+@keyframes bc-shoePulse {
+  50% {
+    transform: translateX(10px) skewX(-8deg) translateY(-3px);
+    box-shadow: 0 0 0 2px #fff, 0 0 18px rgba(255, 215, 120, 0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bc-card,
+  .bc-card::after {
+    animation: none;
+  }
+  .bc-card::after {
+    opacity: 0;
+  }
+}
+
 @keyframes bc-dealIn {
   from {
     opacity: 0;
@@ -1799,9 +1887,4 @@
   .bc-stageHint {
     display: none;
   }
-}
-
-.bc-stage3d {
-  position: absolute;
-  inset: 0;
 }
