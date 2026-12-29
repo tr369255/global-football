@@ -1207,6 +1207,19 @@
   }
   FISH_TYPES.forEach((t) => loadImage(t.key, t.src));
   Object.keys(CANNON_SRCS).forEach((k) => loadImage(k, CANNON_SRCS[k]));
+  // Ảnh hiệu ứng nền đen – luôn vẽ với globalCompositeOperation = 'lighter'
+  loadImage('fx_bullet', 'images/bullet.png');
+  loadImage('fx_net', 'images/net.png');
+  loadImage('fx_explosion', 'images/explosion.png');
+
+  /* ---------- Cấu hình hiệu ứng ---------- */
+  const FX = {
+    recoilDist: 10, recoilTime: 0.10,                 // giật nòng 10px, đàn hồi trong 0.1s
+    sparkRate: 70,                                    // hạt sáng đuôi đạn / giây / viên
+    netW: 150, netTime: 0.15, netFrom: 0.2, netTo: 1.0,
+    expTime: 0.35, expFrom: 0.3, expTo: 1.2, expSpin: 0.6,
+    shakeTime: 0.15, shakeBig: 6, shakeBoss: 10,
+  };
 
   /* ============================================================
      GAME STATE
@@ -1252,6 +1265,7 @@
     holding: false,
     fireCd: 0,
     muzzleFlash: 0,
+    recoil: 0,
     botThink: Math.random() * 0.3,
     target: null,
     laserState: 'idle',
@@ -1264,6 +1278,8 @@
     fish: [],
     bullets: [],
     rings: [],
+    nets: [],
+    explosions: [],
     coins: [],
     floaters: [],
     particles: [],
@@ -1288,8 +1304,16 @@
     if (Math.abs(d) <= maxStep) return target;
     return cur + Math.sign(d) * maxStep;
   }
+  // Độ lùi nòng hiện tại: bật ra 10px rồi đàn hồi về 0 (easeOutBack) trong 0.1s
+  function recoilOffset(p) {
+    if (p.recoil <= 0) return 0;
+    const t = 1 - p.recoil / FX.recoilTime;
+    const c1 = 1.70158, c3 = c1 + 1;
+    const back = 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    return FX.recoilDist * (1 - back);
+  }
   function muzzlePos(p) {
-    const r = p.corner === 'bl' || p.corner === 'br' ? 52 : 46;
+    const r = (p.corner === 'bl' || p.corner === 'br' ? 52 : 46) - recoilOffset(p);
     return { x: p.x + Math.cos(p.angle) * r, y: p.y + Math.sin(p.angle) * r };
   }
 
@@ -1613,6 +1637,8 @@
     state.fish = [];
     state.bullets = [];
     state.rings = [];
+    state.nets = [];
+    state.explosions = [];
     state.coins = [];
     state.floaters = [];
     state.particles = [];
@@ -1788,6 +1814,7 @@
         age: 0,
         maxAge: 7.5,
         bounces: 0,
+        sparkAcc: 0,
         dead: false,
       });
       state.particles.push({
@@ -1799,6 +1826,7 @@
       });
     }
     p.muzzleFlash = 0.09;
+    p.recoil = FX.recoilTime;
     Sfx.shoot(p.level);
     dismissHint();
     return true;
@@ -1814,6 +1842,25 @@
       if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy); b.bounces++; }
       else if (b.y > H - b.r) { b.y = H - b.r; b.vy = -Math.abs(b.vy); b.bounces++; }
       if (b.bounces > 9 || b.age > b.maxAge) { b.dead = true; continue; }
+      // Vệt hạt sáng bay theo đuôi đạn
+      b.sparkAcc += FX.sparkRate * dt;
+      if (b.sparkAcc >= 1) {
+        const sp = Math.hypot(b.vx, b.vy) || 1;
+        const ux = b.vx / sp, uy = b.vy / sp;
+        const tail = b.r * 3.2;
+        while (b.sparkAcc >= 1) {
+          b.sparkAcc -= 1;
+          const a = Math.atan2(-uy, -ux) + rand(-0.45, 0.45);
+          const v = rand(50, 150);
+          const life = rand(0.14, 0.32);
+          state.particles.push({
+            x: b.x - ux * tail, y: b.y - uy * tail,
+            vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+            life, max: life, size: rand(1.1, 2.4),
+            color: Math.random() < 0.6 ? '#ffe08a' : b.color, g: 0, drag: 5,
+          });
+        }
+      }
       for (const f of state.fish) {
         if (f.dead) continue;
         const dx = f.x - b.x;
@@ -1834,7 +1881,8 @@
     if (f.dead) return;
     f.hp -= dmg;
     f.flash = 0.14;
-    addHitRing(hx, hy, killer.color);
+    if (images.fx_net) state.nets.push({ x: hx, y: hy, t: 0, rot: rand(-0.3, 0.3) });
+    else addHitRing(hx, hy, killer.color);
     addSparks(hx, hy, killer.color, 4, 200, [0.12, 0.3], 2.2);
     Sfx.hit();
     if (f.hp <= 0) killFish(f, killer);
@@ -1853,11 +1901,18 @@
     const cx = f.x;
     const cy = f.y;
     const big = f.tier === 'boss';
+    const medium = f.tier === 'medium';
+    // Nổ xu vàng tại tâm cá
+    state.explosions.push({
+      x: cx, y: cy, t: 0,
+      rot: rand(-0.4, 0.4), spin: (Math.random() < 0.5 ? -1 : 1) * FX.expSpin,
+      size: clamp(Math.max(f.w, f.h) * (big ? 1.9 : 1.6), 150, 520),
+    });
+    if (big || medium) state.shake = { t: FX.shakeTime, dur: FX.shakeTime, mag: big ? FX.shakeBoss : FX.shakeBig };
     spawnCoinBurst(cx, cy, f.reward, killer);
     addSparks(cx, cy, big ? '#ffd66b' : '#ffcf55', big ? 26 : 10, big ? 380 : 240, [0.3, 0.8], big ? 4 : 3);
     if (big) {
       addSparks(cx, cy, '#ff8a3c', 18, 460, [0.25, 0.7], 3.4);
-      state.shake = { t: 0.32, dur: 0.32, mag: 9 };
       Sfx.bigWin();
       addHitRing(cx, cy, '#ffd66b');
     }
@@ -2226,6 +2281,7 @@
     for (const p of players) {
       p.fireCd = Math.max(0, p.fireCd - dt);
       p.muzzleFlash = Math.max(0, p.muzzleFlash - dt);
+      p.recoil = Math.max(0, p.recoil - dt);
       if (p.isBot) {
         updateBot(p, dt);
       } else if (p.holding && p.laserState === 'idle' && p.fireCd <= 0) {
@@ -2257,6 +2313,11 @@
       if (r.t >= r.dur) r.dead = true;
     }
     if (state.rings.length) state.rings = state.rings.filter((r) => !r.dead);
+
+    for (const n of state.nets) { n.t += dt; if (n.t >= FX.netTime) n.dead = true; }
+    if (state.nets.length) state.nets = state.nets.filter((n) => !n.dead);
+    for (const e of state.explosions) { e.t += dt; if (e.t >= FX.expTime) e.dead = true; }
+    if (state.explosions.length) state.explosions = state.explosions.filter((e) => !e.dead);
 
     for (const fl of state.floaters) {
       fl.t += dt;
@@ -2488,6 +2549,9 @@
     ctx.arc(0, 0, 68, 0, TAU);
     ctx.stroke();
 
+    // Giật nòng: lùi ngược hướng bắn
+    const rc = recoilOffset(p);
+    if (rc) ctx.translate(-Math.cos(p.angle) * rc, -Math.sin(p.angle) * rc);
     ctx.rotate(p.angle - p.baseAngle);
     if (img) {
       const dw = p.drawW;
@@ -2526,7 +2590,22 @@
 
   function drawBullets() {
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalCompositeOperation = 'lighter';   // nền đen của bullet.png thành trong suốt
+    const bimg = images.fx_bullet;
+    if (bimg) {
+      const ratio = bimg.naturalHeight / bimg.naturalWidth;
+      for (const b of state.bullets) {
+        const w = b.r * 4.6;
+        const h = w * ratio;
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2);   // ảnh gốc hướng lên trên
+        ctx.drawImage(bimg, -w / 2, -h * 0.12, w, h);       // đầu đạn ở điểm va chạm, đuôi lửa phía sau
+        ctx.restore();
+      }
+      ctx.restore();
+      return;
+    }
     for (const b of state.bullets) {
       const tx = b.x - b.vx * 0.03;
       const ty = b.y - b.vy * 0.03;
@@ -2613,6 +2692,44 @@
       ctx.globalAlpha = a * 0.8;
       ctx.lineWidth = 1.2;
       ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // Lưới năng lượng: scale 0.2 → 1.0 trong 0.15s, alpha 1 → 0
+  function drawNets() {
+    const img = images.fx_net;
+    if (!img || !state.nets.length) return;
+    const ratio = img.naturalHeight / img.naturalWidth;
+    for (const n of state.nets) {
+      const p = clamp(n.t / FX.netTime, 0, 1);
+      const e = 1 - (1 - p) * (1 - p);                       // bung nhanh
+      const s = FX.netFrom + (FX.netTo - FX.netFrom) * e;
+      const w = FX.netW * s, h = w * ratio * 1.25;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 1 - p;
+      ctx.translate(n.x, n.y);
+      ctx.rotate(n.rot);
+      ctx.drawImage(img, -w / 2, -h * 0.42, w, h);
+      ctx.restore();
+    }
+  }
+
+  // Nổ xu vàng: scale 0.3 → 1.2 trong 0.35s, xoay nhẹ, alpha → 0
+  function drawExplosions() {
+    const img = images.fx_explosion;
+    if (!img || !state.explosions.length) return;
+    for (const e of state.explosions) {
+      const p = clamp(e.t / FX.expTime, 0, 1);
+      const ease = 1 - Math.pow(1 - p, 3);
+      const d = e.size * (FX.expFrom + (FX.expTo - FX.expFrom) * ease);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 1 - p * p;
+      ctx.translate(e.x, e.y);
+      ctx.rotate(e.rot + e.spin * p);
+      ctx.drawImage(img, -d / 2, -d / 2, d, d);
       ctx.restore();
     }
   }
@@ -2928,6 +3045,8 @@
     drawCoins();
     drawLaserBeams();
     drawRings();
+    drawNets();
+    drawExplosions();
     drawParticles();
     drawBombFx();
     drawChargeFx();
