@@ -9,7 +9,7 @@ import type { NavItem } from "@/lib/nav";
 const PAGES = [
   ["/", "Trang chủ"], ["/live", "Tỷ số"], ["/fixtures", "Lịch đấu"], ["/results", "Kết quả"], ["/standings", "BXH"],
   ["/leagues", "Giải đấu"], ["/teams", "Đội bóng"], ["/players", "Cầu thủ"], ["/statistics", "Thống kê"],
-  ["/predictions", "Dự đoán"], ["/baccarat", "Baccarat"], ["/quay-hu", "Nổ Hũ"], ["/news", "Tin tức"],
+  ["/predictions", "Dự đoán"], ["/baccarat", "Baccarat"], ["/quay-hu", "Nổ Hũ"], ["/ban-ca", "Bắn Cá"], ["/news", "Tin tức"],
   ["/bongda", "Livescore"], ["/wallet", "Ví của tôi"], ["/favorites", "Yêu thích"], ["/search", "Tìm kiếm"], ["/profile", "Tài khoản"],
 ];
 

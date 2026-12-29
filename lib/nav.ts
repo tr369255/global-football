@@ -24,6 +24,7 @@ export const DEFAULT_NAV: { href: string; label: string }[] = [
   { href: "/predictions", label: "Dự đoán" },
   { href: "/baccarat", label: "Baccarat" },
   { href: "/quay-hu", label: "Nổ Hũ" },
+  { href: "/ban-ca", label: "Bắn Cá" },
   { href: "/news", label: "Tin tức" },
   { href: "/bongda", label: "Livescore" },
   { href: "/wallet", label: "Ví của tôi" },
