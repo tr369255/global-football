@@ -55,7 +55,29 @@ export async function ensureNavTable(sql: Sql): Promise<void> {
       await sql`INSERT INTO gf_nav_items (label, href, position, builtin) VALUES (${n.label}, ${n.href}, ${i++}, TRUE)`;
     }
   }
+  await runNavMigrations(sql);
   navReady = true;
+}
+
+/** Bổ sung mục mới vào menu đã có sẵn – mỗi bước chỉ chạy 1 lần (Admin gỡ đi thì không tự thêm lại). */
+async function runNavMigrations(sql: Sql): Promise<void> {
+  await sql`CREATE TABLE IF NOT EXISTS gf_nav_migrations (key TEXT PRIMARY KEY, ran_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`;
+  const done = await sql`SELECT 1 FROM gf_nav_migrations WHERE key = 'add-ban-ca'`;
+  if (done.length) return;
+  const has = await sql`SELECT 1 FROM gf_nav_items WHERE href = '/ban-ca'`;
+  if (!has.length) {
+    const hu = await sql`SELECT position FROM gf_nav_items WHERE href = '/quay-hu' ORDER BY id LIMIT 1`;
+    let pos: number;
+    if (hu.length) {
+      pos = Number(hu[0].position) + 1;
+      await sql`UPDATE gf_nav_items SET position = position + 1 WHERE position >= ${pos}`;
+    } else {
+      const mx = await sql`SELECT COALESCE(MAX(position), -1)::int AS m FROM gf_nav_items`;
+      pos = Number(mx[0]?.m ?? -1) + 1;
+    }
+    await sql`INSERT INTO gf_nav_items (label, href, position, builtin) VALUES ('Bắn Cá', '/ban-ca', ${pos}, TRUE)`;
+  }
+  await sql`INSERT INTO gf_nav_migrations (key) VALUES ('add-ban-ca') ON CONFLICT DO NOTHING`;
 }
 
 export function mapNav(r: Record<string, unknown>): NavItem {
