@@ -707,12 +707,44 @@
       <div class="hint" id="hint">
         <span>Di chuột để ngắm</span><i></i>
         <span>Giữ chuột để bắn</span><i></i>
-        <span>Phím 1 · 2 · 3 dùng kỹ năng</span>
+        <span>Phím 1 Nhắm · 2 Tự động · 3 Đóng băng</span>
       </div>
 
-      <div class="skillbar" role="group" aria-label="Ba kỹ năng đặc biệt của P1">
+      <div class="skillbar" role="group" aria-label="Ba chế độ của P1">
+        <button class="skill" type="button" data-skill="lock" style="--sc:#ff5d7a" aria-pressed="false"
+          aria-label="Chế Độ Nhắm, miễn phí, bấm để bật hoặc tắt. Phím tắt 1.">
+          <span class="skill-head">
+            <span class="skill-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="7.2" /><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" /><path d="M12 1.8v4M12 18.2v4M1.8 12h4M18.2 12h4" /></svg>
+            </span>
+            <span class="skill-name">Chế Độ<br />Nhắm</span>
+          </span>
+          <span class="skill-meta">
+            <span class="skill-cost">Miễn phí</span>
+            <span class="skill-cdinfo" data-state>TẮT</span>
+          </span>
+          <span class="skill-cd" data-cd aria-hidden="true"></span>
+          <span class="skill-bar" data-bar></span>
+        </button>
+
+        <button class="skill" type="button" data-skill="autofire" style="--sc:#7dff9a" aria-pressed="false"
+          aria-label="Chế Độ Bắn Tự Động, miễn phí, bấm để bật hoặc tắt. Phím tắt 2.">
+          <span class="skill-head">
+            <span class="skill-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7" /><path d="M20 3.8v4.9h-4.9" /><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.3" /><path d="M4 20.2v-4.9h4.9" /><path d="M10 9.2l5 2.8-5 2.8z" fill="currentColor" stroke="none" /></svg>
+            </span>
+            <span class="skill-name">Bắn<br />Tự Động</span>
+          </span>
+          <span class="skill-meta">
+            <span class="skill-cost">Miễn phí</span>
+            <span class="skill-cdinfo" data-state>TẮT</span>
+          </span>
+          <span class="skill-cd" data-cd aria-hidden="true"></span>
+          <span class="skill-bar" data-bar></span>
+        </button>
+
         <button class="skill" type="button" data-skill="freeze" style="--sc:#8fe9ff"
-          aria-label="Đóng Băng Đàn Cá, giá 100 xu, hồi chiêu 10 giây. Phím tắt 1.">
+          aria-label="Đóng Băng Đàn Cá, giá 100 xu, hồi chiêu 10 giây. Phím tắt 3.">
           <span class="skill-head">
             <span class="skill-ico" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
@@ -733,52 +765,6 @@
           <span class="skill-bar" data-bar></span>
         </button>
 
-        <button class="skill" type="button" data-skill="laser" style="--sc:#ff8a4d"
-          aria-label="Súng Laser Xuyên Thấu, giá 150 xu, hồi chiêu 12 giây. Phím tắt 2.">
-          <span class="skill-head">
-            <span class="skill-ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3.5 20.5L18 6" />
-                <path d="M8.2 20.5L20.5 8.2" />
-                <path d="M3.5 15.8L15.8 3.5" />
-                <circle cx="19.4" cy="4.6" r="1.7" fill="currentColor" stroke="none" />
-              </svg>
-            </span>
-            <span class="skill-name">Súng Laser<br />Xuyên Thấu</span>
-          </span>
-          <span class="skill-meta">
-            <span class="skill-cost">
-              <svg class="coin-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.6" fill="#ffcd55" stroke="#a96b12" stroke-width="1.4" /><rect x="8.7" y="8.7" width="6.6" height="6.6" rx="1.2" fill="#8a5410" /></svg>
-              150
-            </span>
-            <span class="skill-cdinfo">Hồi 12s</span>
-          </span>
-          <span class="skill-cd" data-cd aria-hidden="true"></span>
-          <span class="skill-bar" data-bar></span>
-        </button>
-
-        <button class="skill" type="button" data-skill="bomb" style="--sc:#ffc247"
-          aria-label="Bom Nổ Toàn Màn Hình, giá 300 xu, hồi chiêu 20 giây. Phím tắt 3.">
-          <span class="skill-head">
-            <span class="skill-ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="10.5" cy="14.5" r="6.6" />
-                <path d="M14.8 9.4l2.8-2.8" />
-                <path d="M17.6 6.6l.6-2.9M17.6 6.6l2.9-.6M17.6 6.6l2 2.3M17.6 6.6l-2.4 1.9" />
-              </svg>
-            </span>
-            <span class="skill-name">Bom Nổ<br />Toàn Màn Hình</span>
-          </span>
-          <span class="skill-meta">
-            <span class="skill-cost">
-              <svg class="coin-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.6" fill="#ffcd55" stroke="#a96b12" stroke-width="1.4" /><rect x="8.7" y="8.7" width="6.6" height="6.6" rx="1.2" fill="#8a5410" /></svg>
-              300
-            </span>
-            <span class="skill-cdinfo">Hồi 20s</span>
-          </span>
-          <span class="skill-cd" data-cd aria-hidden="true"></span>
-          <span class="skill-bar" data-bar></span>
-        </button>
       </div>
 
       <div id="roundOverlay" class="round-overlay" role="dialog" aria-modal="true" aria-labelledby="roundTitle" aria-describedby="roundSub" hidden>
@@ -1022,39 +1008,61 @@
       this.musicBus = c.createGain();
       this.musicBus.gain.value = 0.32;
       this.musicBus.connect(this.master);
-      const bpm = 104, beat = 60 / bpm;
-      const chords = [[220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66], [164.81, 207.65, 246.94]];
-      const melody = [659.25, 587.33, 523.25, 440, 523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 587.33, 440, 392, 440, 523.25];
+      this.musicBus.gain.value = 0.42;
+      const bpm = 128, beat = 60 / bpm, step = beat / 4;
+      const roots = [110, 87.31, 130.81, 98];            // Am - F - C - G
+      const chords = [[220, 261.63, 329.63], [174.61, 220, 261.63], [261.63, 329.63, 392], [196, 246.94, 293.66]];
+      const lead = [880, 0, 783.99, 880, 0, 659.25, 0, 783.99, 880, 0, 1046.5, 0, 987.77, 880, 783.99, 659.25];
       let next = c.currentTime + 0.1, bar = 0;
-      const note = (type, f, t, dur, gain, lp) => {
-        const o = c.createOscillator(); o.type = type; o.frequency.value = f;
+      const noiseBuf = (() => { const len = Math.floor(c.sampleRate * 0.3); const bf = c.createBuffer(1, len, c.sampleRate); const d = bf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; return bf; })();
+      const env = (node, t, gain, dur, atk) => {
         const g = c.createGain();
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(gain, t + Math.min(0.05, dur * 0.3));
+        g.gain.exponentialRampToValueAtTime(gain, t + (atk || 0.004));
         g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        node.connect(g); g.connect(this.musicBus);
+      };
+      const osc = (type, f0, f1, t, dur, gain, lp, atk) => {
+        const o = c.createOscillator(); o.type = type;
+        o.frequency.setValueAtTime(f0, t);
+        if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.6);
         let n = o;
         if (lp) { const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = lp; o.connect(fl); n = fl; }
-        n.connect(g); g.connect(this.musicBus);
+        env(n, t, gain, dur, atk);
         o.start(t); o.stop(t + dur + 0.05);
+      };
+      const noise = (t, dur, gain, type, freq) => {
+        const src = c.createBufferSource(); src.buffer = noiseBuf;
+        const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = freq;
+        src.connect(fl); env(fl, t, gain, dur, 0.002);
+        src.start(t); src.stop(t + dur + 0.02);
       };
       const schedule = () => {
         if (!this.musicOn) return;
-        while (next < c.currentTime + 1.2) {
-          const ch = chords[bar % 4];
-          ch.forEach((f) => note('triangle', f, next, beat * 4, 0.035, 1400));
+        while (next < c.currentTime + 1.0) {
+          const i = bar % 4, root = roots[i];
           for (let b = 0; b < 4; b++) {
-            note('sine', ch[0] / 2, next + b * beat, beat * 0.9, 0.09, 600);
-            note('square', 3000, next + b * beat + beat / 2, 0.03, 0.006, 6000);
+            const tb = next + b * beat;
+            osc('sine', 160, 42, tb, 0.32, 0.55, 0, 0.002);                 // kick "bùm" 4/4
+            noise(tb + beat / 2, 0.09, 0.09, 'highpass', 7000);              // open hat nhịp lệch
+            noise(tb + beat / 4, 0.03, 0.035, 'highpass', 9000);
+            noise(tb + beat * 3 / 4, 0.03, 0.035, 'highpass', 9000);
+            if (b === 1 || b === 3) noise(tb, 0.16, 0.2, 'bandpass', 1800);  // clap
+            osc('sawtooth', root, 0, tb + beat / 2, beat * 0.45, 0.13, 700); // bass nhịp lệch "sập sàn"
+            osc('square', root * 2, 0, tb + beat * 3 / 4, beat * 0.2, 0.04, 900);
+            chords[i].forEach((f) => osc('sawtooth', f, 0, tb + beat * 0.08, beat * 0.8, 0.022, 2200, 0.03)); // pad bơm theo kick
           }
-          for (let i = 0; i < 4; i++) {
-            const m = melody[(bar * 4 + i) % melody.length];
-            note('sine', m, next + i * beat, beat * 0.85, 0.045);
-            note('sine', m * 2, next + i * beat, beat * 0.4, 0.008);
+          if (bar % 8 >= 4) {
+            for (let k = 0; k < 16; k++) {
+              const f = lead[k];
+              if (f) osc('square', f, 0, next + k * step, step * 0.9, 0.03, 3600);
+            }
           }
+          if (bar % 8 === 7) for (let k = 0; k < 8; k++) noise(next + beat * 2 + k * step, 0.05, 0.03 + k * 0.012, 'bandpass', 1500 + k * 400); // build-up
           next += beat * 4;
           bar++;
         }
-        this.musicTimer = setTimeout(schedule, 400);
+        this.musicTimer = setTimeout(schedule, 300);
       };
       schedule();
     }
@@ -1533,7 +1541,16 @@
 
   function updateSkillHud() {
     const p1 = players[0];
-    for (const key of ['freeze', 'laser', 'bomb']) {
+    for (const key of ['lock', 'autofire']) {
+      const el = skillEls[key];
+      const on = key === 'lock' ? p1.lockMode : p1.autoFire;
+      el.btn.classList.toggle('fx-on', on);
+      el.btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const st = el.btn.querySelector('[data-state]');
+      const txt = on ? 'BẬT' : 'TẮT';
+      if (st.textContent !== txt) st.textContent = txt;
+    }
+    for (const key of ['freeze']) {
       const s = SKILLS[key];
       const el = skillEls[key];
       let label = '';
@@ -1752,6 +1769,9 @@
       p.target = null;
       p.laserState = 'idle';
       p.laserCharge = 0;
+      p.lockMode = false;
+      p.autoFire = false;
+      p.lockTarget = null;
       p.angle = defaultAimOf(p);
       p.stats = newStats();
       syncPanel(p);
@@ -2192,6 +2212,18 @@
       fireLaser(p1);
       return;
     }
+    if (key === 'lock') {
+      p1.lockMode = !p1.lockMode;
+      p1.lockTarget = null;
+      Sfx.ui();
+      if (p1.lockMode) addFloater(W / 2, H - 150, 'CHẠM VÀO CÁ ĐỂ KHOÁ MỤC TIÊU', '#ff8aa0', 20, 'bold', 1.4);
+      return;
+    }
+    if (key === 'autofire') {
+      p1.autoFire = !p1.autoFire;
+      Sfx.ui();
+      return;
+    }
     if (key === 'freeze') activateFreeze();
     else if (key === 'laser') activateLaser();
     else if (key === 'bomb') activateBomb();
@@ -2398,16 +2430,25 @@
      ============================================================ */
   function updatePlayers(dt) {
     const p1 = players[0];
-    if (state.mouse.inside) {
+    if (p1.lockTarget && (p1.lockTarget.dead || p1.lockTarget.x < -200 || p1.lockTarget.x > W + 200)) p1.lockTarget = null;
+    const locked = p1.lockMode && p1.lockTarget;
+    if (locked) {
+      const tg = p1.lockTarget;
+      const frozen = SKILLS.freeze.active > 0;
+      const t = Math.hypot(tg.x - p1.x, tg.y - p1.y) / BULLET_SPEED;
+      const lx = frozen ? tg.x : tg.x + tg.dirx * tg.speedPx * t * 0.85;
+      p1.angle = clampAngleTo(p1, Math.atan2(tg.y - p1.y, lx - p1.x));
+    } else if (state.mouse.inside) {
       p1.angle = clampAngleTo(p1, Math.atan2(state.mouse.y - p1.y, state.mouse.x - p1.x));
     }
+    p1.wantFire = p1.holding || p1.autoFire || !!locked;
     for (const p of players) {
       p.fireCd = Math.max(0, p.fireCd - dt);
       p.muzzleFlash = Math.max(0, p.muzzleFlash - dt);
       p.recoil = Math.max(0, p.recoil - dt);
       if (p.isBot) {
         updateBot(p, dt);
-      } else if (p.holding && p.laserState === 'idle' && p.fireCd <= 0) {
+      } else if (p.wantFire && p.laserState === 'idle' && p.fireCd <= 0) {
         if (tryShoot(p)) p.fireCd = 0.16;
         else p.fireCd = 0.25;
       }
@@ -3120,7 +3161,38 @@
     ctx.restore();
   }
 
+  function drawLockMarker() {
+    const p1 = players[0];
+    const tg = p1.lockMode && p1.lockTarget;
+    if (!tg || tg.dead) return;
+    const r = tg.hitR + 18 + Math.sin(state.time * 8) * 4;
+    ctx.save();
+    ctx.translate(tg.x, tg.y);
+    ctx.rotate(state.time * 2);
+    ctx.strokeStyle = '#ff5d7a';
+    ctx.lineWidth = 3;
+    ctx.shadowColor = '#ff5d7a';
+    ctx.shadowBlur = 12;
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, i * TAU / 4 + 0.25, i * TAU / 4 + TAU / 4 - 0.25);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.strokeStyle = '#ff5d7a';
+    ctx.setLineDash([6, 10]);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(tg.x, tg.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawReticle() {
+    drawLockMarker();
     if (!state.mouse.inside) return;
     const x = state.mouse.x;
     const y = state.mouse.y;
@@ -3208,6 +3280,16 @@
       fireLaser(p1);
       return;
     }
+    if (p1.lockMode) {
+      let best = null, bd = Infinity;
+      for (const f of state.fish) {
+        if (f.dead) continue;
+        const d = Math.hypot(f.x - state.mouse.x, f.y - state.mouse.y);
+        if (d < f.hitR + 40 && d < bd) { bd = d; best = f; }
+      }
+      p1.lockTarget = best;
+      if (best) { Sfx.ui(); dismissHint(); return; }
+    }
     p1.holding = true;
     dismissHint();
   });
@@ -3219,9 +3301,9 @@
 
   window.addEventListener('keydown', (e) => {
     if (e.repeat) return;
-    if (e.key === '1') onSkillClick('freeze');
-    else if (e.key === '2') onSkillClick('laser');
-    else if (e.key === '3') onSkillClick('bomb');
+    if (e.key === '1') onSkillClick('lock');
+    else if (e.key === '2') onSkillClick('autofire');
+    else if (e.key === '3') onSkillClick('freeze');
     else if (e.key === 'm' || e.key === 'M') soundBtn.click();
   });
 
