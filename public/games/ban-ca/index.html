@@ -119,7 +119,7 @@
   .panel {
     position: absolute;
     z-index: 4;
-    width: 252px;
+    width: 292px;
     padding: 10px 12px 11px;
     border-radius: 16px;
     background: linear-gradient(180deg, rgba(6, 32, 46, 0.88), rgba(3, 18, 27, 0.92));
@@ -165,7 +165,7 @@
     align-items: center;
     gap: 6px;
     font-family: 'Bungee', sans-serif;
-    font-size: 16px;
+    font-size: 20px;
     color: #ffe08a;
     text-shadow: 0 0 14px rgba(255, 205, 85, 0.4);
     letter-spacing: 0.01em;
@@ -182,13 +182,13 @@
     padding: 3px 4px;
   }
   .lvl-btn {
-    width: 22px; height: 22px;
+    width: 34px; height: 34px;
     border-radius: 50%;
     border: none;
     background: rgba(255, 255, 255, 0.13);
     color: #fff;
     font-weight: 800;
-    font-size: 15px;
+    font-size: 22px;
     line-height: 1;
     cursor: pointer;
     display: grid;
@@ -203,13 +203,13 @@
     display: inline-flex;
     align-items: baseline;
     gap: 4px;
-    font-size: 10.5px;
+    font-size: 13px;
     font-weight: 700;
     color: #cfe8f4;
     white-space: nowrap;
   }
   .lvl-cap { color: rgba(207, 232, 244, 0.75); }
-  .lvl-view b { font-family: 'Bungee', sans-serif; font-weight: 400; color: #ffe08a; font-size: 12px; }
+  .lvl-view b { font-family: 'Bungee', sans-serif; font-weight: 400; color: #ffe08a; font-size: 17px; }
   .lvl-sep { font-style: normal; color: rgba(207, 232, 244, 0.4); }
   .lvl-cost { color: #ffe08a; font-weight: 800; }
   .barrels { display: inline-flex; gap: 3px; align-items: center; }
@@ -1007,10 +1007,56 @@
         }
       }
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      if (this.enabled) this.startMusic();
     }
     setEnabled(on) {
       this.enabled = on;
       if (this.master) this.master.gain.value = on ? 0.55 : 0;
+      if (on) this.startMusic();
+    }
+    // Nhạc nền dưới biển: hợp âm pad + bass + giai điệu ngũ cung, lặp vô tận
+    startMusic() {
+      if (!this.ctx || this.musicOn) return;
+      this.musicOn = true;
+      const c = this.ctx;
+      this.musicBus = c.createGain();
+      this.musicBus.gain.value = 0.32;
+      this.musicBus.connect(this.master);
+      const bpm = 104, beat = 60 / bpm;
+      const chords = [[220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66], [164.81, 207.65, 246.94]];
+      const melody = [659.25, 587.33, 523.25, 440, 523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 587.33, 440, 392, 440, 523.25];
+      let next = c.currentTime + 0.1, bar = 0;
+      const note = (type, f, t, dur, gain, lp) => {
+        const o = c.createOscillator(); o.type = type; o.frequency.value = f;
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(gain, t + Math.min(0.05, dur * 0.3));
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        let n = o;
+        if (lp) { const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = lp; o.connect(fl); n = fl; }
+        n.connect(g); g.connect(this.musicBus);
+        o.start(t); o.stop(t + dur + 0.05);
+      };
+      const schedule = () => {
+        if (!this.musicOn) return;
+        while (next < c.currentTime + 1.2) {
+          const ch = chords[bar % 4];
+          ch.forEach((f) => note('triangle', f, next, beat * 4, 0.035, 1400));
+          for (let b = 0; b < 4; b++) {
+            note('sine', ch[0] / 2, next + b * beat, beat * 0.9, 0.09, 600);
+            note('square', 3000, next + b * beat + beat / 2, 0.03, 0.006, 6000);
+          }
+          for (let i = 0; i < 4; i++) {
+            const m = melody[(bar * 4 + i) % melody.length];
+            note('sine', m, next + i * beat, beat * 0.85, 0.045);
+            note('sine', m * 2, next + i * beat, beat * 0.4, 0.008);
+          }
+          next += beat * 4;
+          bar++;
+        }
+        this.musicTimer = setTimeout(schedule, 400);
+      };
+      schedule();
     }
     get ok() {
       return this.enabled && !!this.ctx && this.ctx.state !== 'closed';
@@ -1064,8 +1110,23 @@
       if (now - this.lastShoot < 0.03) return;
       this.lastShoot = now;
       const pitch = 1 + (level - 1) * 0.07;
-      this._tone({ type: 'sawtooth', f0: 600 * pitch, f1: 150 * pitch, dur: 0.08, gain: 0.09, lp: 2600 });
-      this._tone({ type: 'square', f0: 320 * pitch, f1: 90 * pitch, dur: 0.055, gain: 0.035, lp: 1500 });
+      const c = this.ctx, t0 = c.currentTime;
+      // tiếng "bụp" súng: nổ nhiễu ngắn + cú đấm trầm + tia laser
+      const src = this._noise(0.12);
+      if (src) {
+        const bp = c.createBiquadFilter();
+        bp.type = 'bandpass'; bp.Q.value = 0.9;
+        bp.frequency.setValueAtTime(2400 * pitch, t0);
+        bp.frequency.exponentialRampToValueAtTime(500, t0 + 0.1);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
+        src.connect(bp); bp.connect(g); g.connect(this.master);
+        src.start(t0); src.stop(t0 + 0.12);
+      }
+      this._tone({ type: 'sine', f0: 170, f1: 55, dur: 0.12, gain: 0.2, attack: 0.003 });
+      this._tone({ type: 'sawtooth', f0: 900 * pitch, f1: 220 * pitch, dur: 0.09, gain: 0.05, lp: 3200 });
     }
     hit() {
       if (!this.ok) return;
@@ -1856,7 +1917,30 @@
         size: rand(1.6, 3.2), color: p.color, g: 0, drag: 4,
       });
     }
-    p.muzzleFlash = 0.09;
+    // Phun trào đầu nòng: chùm tia lửa hình nón + khói sáng
+    {
+      const mx = p.x + Math.cos(p.angle) * 70, my = p.y + Math.sin(p.angle) * 70;
+      for (let i = 0; i < 16; i++) {
+        const a = p.angle + rand(-0.42, 0.42);
+        const v = rand(220, 620);
+        const life = rand(0.14, 0.34);
+        state.particles.push({
+          x: mx, y: my, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+          life, max: life, size: rand(1.8, 4.2),
+          color: i % 3 === 0 ? '#ffffff' : (i % 3 === 1 ? '#ffd66b' : p.color), g: 0, drag: 6,
+        });
+      }
+      for (let i = 0; i < 4; i++) {
+        const a = p.angle + rand(-0.25, 0.25);
+        const v = rand(60, 140);
+        const life = rand(0.25, 0.45);
+        state.particles.push({
+          x: mx, y: my, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+          life, max: life, size: rand(6, 10), color: 'rgba(255,230,160,0.55)', g: -20, drag: 3,
+        });
+      }
+    }
+    p.muzzleFlash = 0.12;
     p.recoil = FX.recoilTime;
     Sfx.shoot(p.level);
     dismissHint();
@@ -1937,20 +2021,28 @@
     state.explosions.push({
       x: cx, y: cy, t: 0,
       rot: rand(-0.4, 0.4), spin: (Math.random() < 0.5 ? -1 : 1) * FX.expSpin,
-      size: clamp(Math.max(f.w, f.h) * (big ? 1.9 : 1.6), 150, 520),
+      size: clamp(Math.max(f.w, f.h) * (big ? 2.3 : 2.0), 190, 640),
     });
     if (big || medium) state.shake = { t: FX.shakeTime, dur: FX.shakeTime, mag: big ? FX.shakeBoss : FX.shakeBig };
     spawnCoinBurst(cx, cy, f.reward, killer);
+    // Phun trào: lõi trắng, tia lửa vàng/cam toả mạnh, vòng sóng xung kích
+    const k = big ? 3 : (medium ? 2 : 1.2);
+    addSparks(cx, cy, '#ffffff', Math.round(10 * k), 520 * Math.sqrt(k), [0.15, 0.4], 3.2);
+    addSparks(cx, cy, '#ffd66b', Math.round(22 * k), 460 * Math.sqrt(k), [0.35, 0.95], 3.6);
+    addSparks(cx, cy, '#ff8a3c', Math.round(14 * k), 380 * Math.sqrt(k), [0.3, 0.8], 3.2);
+    addSparks(cx, cy, killer.color, Math.round(10 * k), 300 * Math.sqrt(k), [0.3, 0.7], 2.8);
+    addHitRing(cx, cy, '#ffe08a');
+    if (medium || big) addHitRing(cx, cy, killer.color);
     addSparks(cx, cy, big ? '#ffd66b' : '#ffcf55', big ? 26 : 10, big ? 380 : 240, [0.3, 0.8], big ? 4 : 3);
     if (big) {
       addSparks(cx, cy, '#ff8a3c', 18, 460, [0.25, 0.7], 3.4);
       Sfx.bigWin();
       addHitRing(cx, cy, '#ffd66b');
     }
-    const size = clamp(14 + Math.round(f.reward / 40), 16, 34);
+    const size = clamp(24 + Math.round(f.reward / 30), 26, 52);
     addFloater(cx, cy - Math.min(66, f.h * 0.36), '+' + f.reward, '#ffe08a', size, 'bungee', 1.0);
     if (big) {
-      addFloater(cx, cy - Math.min(66, f.h * 0.36) - 34, 'HẠ ' + f.name.toUpperCase() + '!', killer.color, 15, 'bold', 1.2);
+      addFloater(cx, cy - Math.min(66, f.h * 0.36) - 34, 'HẠ ' + f.name.toUpperCase() + '!', killer.color, 22, 'bold', 1.3);
     }
   }
 
@@ -2786,7 +2878,8 @@
       const p = clamp(fl.t / fl.dur, 0, 1);
       const alpha = p > 0.65 ? 1 - (p - 0.65) / 0.35 : 1;
       ctx.globalAlpha = clamp(alpha, 0, 1);
-      const pop = p < 0.12 ? 0.75 + (p / 0.12) * 0.35 : 1;
+      const pop = p < 0.1 ? 0.6 + (p / 0.1) * 0.8 : (p < 0.22 ? 1.4 - ((p - 0.1) / 0.12) * 0.4 : 1);
+      const rise = p * 34;
       const fsize = Math.round(fl.size * pop);
       ctx.font = fl.font === 'bungee'
         ? '400 ' + fsize + 'px Bungee, "Be Vietnam Pro", sans-serif'
@@ -2794,9 +2887,12 @@
       ctx.lineJoin = 'round';
       ctx.lineWidth = Math.max(3, fsize * 0.2);
       ctx.strokeStyle = 'rgba(3, 12, 18, 0.88)';
-      ctx.strokeText(fl.text, fl.x, fl.y);
+      ctx.strokeText(fl.text, fl.x, fl.y - rise);
+      ctx.shadowColor = fl.color;
+      ctx.shadowBlur = 16;
       ctx.fillStyle = fl.color;
-      ctx.fillText(fl.text, fl.x, fl.y);
+      ctx.fillText(fl.text, fl.x, fl.y - rise);
+      ctx.shadowBlur = 0;
     }
     ctx.restore();
   }
