@@ -282,6 +282,14 @@ footer{margin-top:30px;background:linear-gradient(180deg,#0a2f8f,#061d5e);border
   .float-bar{right:6px;top:auto;bottom:16px;transform:none;gap:8px}.fbtn{width:44px;height:44px;font-size:16px}
 }
 @media (max-width:480px){.hot-grid{grid-template-columns:repeat(2,1fr)}.tab{padding:11px 13px;font-size:13.5px}.gcard{min-height:160px}.gcard h3{font-size:14px}}
+#loader{position:fixed;inset:0;z-index:300;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  background:radial-gradient(circle at 50% 40%,#1f6dff,#0a2f8f 60%,#041a55)}
+#loader.show{display:flex}
+#loader img{width:min(68vw,380px);filter:drop-shadow(0 0 30px rgba(255,200,60,.7));animation:float 2.4s ease-in-out infinite}
+#loader .lbar{width:min(80vw,420px);height:18px;border-radius:999px;background:rgba(0,0,0,.4);border:2px solid #ffcf3f;overflow:hidden}
+#loader .lbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f5a30f,#fff1a0)}
+#loader b{font-size:28px;font-weight:900}
+#loader small{color:#dce8ff}
 </style>
 </head>
 <body>
@@ -433,6 +441,7 @@ footer{margin-top:30px;background:linear-gradient(180deg,#0a2f8f,#061d5e);border
   <div class="modal-b" id="mBody"></div>
 </div></div>
 <div class="toast" id="toast"></div>
+<div id="loader"><img src="images/rongvang.png" alt="Rồng Vàng" /><div class="lbar"><i id="lFill"></i></div><b class="gold-text" id="lPct">0%</b><small id="lTxt">Đang tải trò chơi...</small></div>
 
 <!-- MÀN CHƠI BẮN CÁ -->
 <div id="game">
@@ -455,7 +464,7 @@ footer{margin-top:30px;background:linear-gradient(180deg,#0a2f8f,#061d5e);border
 <script>
 /* ================= CẤU HÌNH 2 ĐƯỜNG LINK (đổi tại đây) ================= */
 const LINK_TRANG_CHU = "ĐIỀN_LINK_TRANG_CHỦ_VÀO_ĐÂY";
-const LINK_HE_THONG = "ĐIỀN_LINK_HỆ_THỐNG_VÀO_ĐÂY";
+const LINK_HE_THONG = "https://global-football.vercel.app/ban-ca";
 /* Ảnh dùng trong thư mục images/ */
 const IMG = { khobau: 'images/khobau.jpg', sanho: 'images/sanho.jpg', boss: 'images/boss.jpg', vinhxanh: 'images/vinhxanh.jpg', rong: 'images/rongvang.png' };
 const isLink = (u) => /^https?:\/\//i.test(u || '');
@@ -666,7 +675,7 @@ const HOT = [['Bắn Cá Ngũ Long', IMG.vinhxanh, '🐲', 7], ['Kho Báu Aztec'
   ['Đường Mạt Chược', null, '🀄', -1, 'lk3'], ['Bắt Cá Vũ Trụ', IMG.boss, '🚀', 4], ['Tài Xỉu Đại Dương', null, '🎲', -1, 'lk2']];
 $('#hotGrid').innerHTML = HOT.map((h) => `<div class="hsq ${h[1] ? '' : h[4]}" data-room="${h[3]}" data-name="${h[0]}">${h[1] ? frame(h[1]) : ''}<span class="art">${h[2]}</span><b>${h[0]}</b>
   ${h[3] >= 0 ? '<button class="btn-gold">CHƠI NGAY</button>' : '<button class="btn-lock">🔒 SẮP RA MẮT</button>'}</div>`).join('');
-$('#hotGrid').onclick = (e) => { const c = e.target.closest('.hsq'); if (!c) return; const r = +c.dataset.room; r >= 0 ? openRoom(r) : popSoon(c.dataset.name); };
+$('#hotGrid').onclick = (e) => { const c = e.target.closest('.hsq'); if (!c) return; const r = +c.dataset.room; r >= 0 ? playNow(r) : popSoon(c.dataset.name); };
 
 /* ================= GIAO DIỆN ================= */
 let curTab = 'home', curHall = 'all', multFilter = 'all';
@@ -677,7 +686,7 @@ function homeHTML() {
       <span class="hero-tag">⭐ SỰ KIỆN ĐẶC BIỆT • ĐANG DIỄN RA</span>
       <h1 class="gold-text gold3d">ĐẠI TIỆC SĂN BOSS<span class="x">— X1000 TIỀN THƯỞNG —</span></h1>
       <p>Rồng Vàng, Cá Mập Kim Cương và Bạch Tuộc Khổng Lồ đang thức giấc. Săn Boss nhận thưởng khủng, hệ số tới x1000!</p>
-      <div class="row"><button class="btn-gold" style="font-size:16px;padding:12px 30px" onclick="openRoom(6)">🎯 CHƠI NGAY</button><span class="ends">⏳ Kết thúc sau <b id="heroEnd">20:28:26</b></span></div>
+      <div class="row"><button class="btn-gold" style="font-size:16px;padding:12px 30px" onclick="playNow(6)">🎯 CHƠI NGAY</button><span class="ends">⏳ Kết thúc sau <b id="heroEnd">20:28:26</b></span></div>
     </div></div>
   <div class="sec-h">🎮 TRÒ CHƠI NỔI BẬT <small>6 trò chơi · Cập nhật liên tục</small></div>
   <div class="cards6">${CARDS.map((c, i) => `<div class="gcard ${c[4] < 0 ? 'locked ' + c[6] : ''}" data-card="${i}">
@@ -723,7 +732,7 @@ function render() {
   c.innerHTML = curTab === 'home' ? homeHTML() : curTab === 'fish' ? lobbyHTML() : curTab === 'vip' ? vipHTML() : eventHTML();
   $('#homeLower').style.display = curTab === 'home' ? '' : 'none';
   c.querySelectorAll('[data-mf]').forEach((b) => b.onclick = () => { multFilter = b.dataset.mf; render(); });
-  c.querySelectorAll('[data-card]').forEach((el) => el.onclick = () => { const k = CARDS[+el.dataset.card]; k[4] >= 0 ? openRoom(k[4]) : popSoon(k[0].charAt(0) + k[0].slice(1).toLowerCase()); });
+  c.querySelectorAll('[data-card]').forEach((el) => el.onclick = () => { const k = CARDS[+el.dataset.card]; k[4] >= 0 ? playNow(k[4]) : popSoon(k[0].charAt(0) + k[0].slice(1).toLowerCase()); });
 }
 const SOON_TABS = { slot: 'Nổ Hũ', casino: 'Casino', card: 'Game Bài' };
 function goTab(t) {
@@ -739,6 +748,16 @@ document.querySelectorAll('#halls li').forEach((li) => li.onclick = () => {
   curHall = li.dataset.hall; if (curTab !== 'fish') goTab('fish'); else render();
 });
 render();
+
+/* ================= MÀN TẢI RỒNG VÀNG 0 → 100% ================= */
+function loadThen(done, name) {
+  const L = $('#loader'), f = $('#lFill'), p = $('#lPct'); $('#lTxt').textContent = 'Đang vào ' + (name || 'trò chơi') + '...';
+  L.classList.add('show'); let v = 0; SoundManager.resume();
+  const t = setInterval(() => { v = Math.min(100, v + rnd(2, 6)); f.style.width = v + '%'; p.textContent = Math.floor(v) + '%';
+    if (v >= 100) { clearInterval(t); SoundManager.playJackpot(); setTimeout(() => { done(); setTimeout(() => L.classList.remove('show'), 600); }, 350); } }, 70);
+}
+// Nút CHƠI NGAY: hiện Rồng Vàng chạy đủ 100% rồi vào thẳng game bắn cá 4 người
+function playNow(i) { const r = FISH_ROOMS[i]; if (isLink(LINK_HE_THONG)) loadThen(() => (location.href = LINK_HE_THONG), r[1]); else openRoom(i); }
 
 /* ================= HỘP THOẠI CHỌN MỨC XU ================= */
 let pending = null, chosen = 0;
@@ -763,11 +782,8 @@ function confirmRoom() {
   if (!chosen) return toast('Vui lòng chọn mức xu mang vào phòng');
   if (chosen > balance) return toast('Số dư xu ảo không đủ');
   setBal(balance - chosen); logH('Vào phòng ' + pending.r[1], -chosen); closeModal();
-  if (isLink(LINK_HE_THONG)) {
-    const u = new URL(LINK_HE_THONG, location.href); u.searchParams.set('phong', pending.r[1]); u.searchParams.set('xu', chosen);
-    location.href = u.toString(); return;
-  }
-  startGame(pending.r, chosen);
+  if (isLink(LINK_HE_THONG)) { const u = new URL(LINK_HE_THONG, location.href); u.searchParams.set('phong', pending.r[1]); u.searchParams.set('xu', chosen); return loadThen(() => (location.href = u.toString()), pending.r[1]); }
+  const r = pending.r, c = chosen; loadThen(() => startGame(r, c), r[1]);
 }
 /* ================= GAME BẮN CÁ ================= */
 const cv = $('#cv'), g = cv.getContext('2d');
