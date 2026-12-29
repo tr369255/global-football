@@ -1,0 +1,78 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { createContext, useContext, useEffect, useState } from "react";
+import { FALLBACK_NAV, lockedFor, type NavItem } from "@/lib/nav";
+
+const NavCtx = createContext<NavItem[]>(FALLBACK_NAV);
+export const useNav = () => useContext(NavCtx);
+
+/** Tải menu do Admin cấu hình (thêm / gỡ / khóa) và chặn trang đang bị khóa. */
+export default function NavProvider({ children }: { children: React.ReactNode }) {
+  const [items, setItems] = useState<NavItem[]>(FALLBACK_NAV);
+  const path = usePathname() || "/";
+
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      fetch("/api/nav", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((d) => alive && Array.isArray(d.items) && setItems(d.items))
+        .catch(() => {});
+    load();
+    const t = setInterval(load, 30_000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [path]);
+
+  return <NavCtx.Provider value={items}>{children}</NavCtx.Provider>;
+}
+
+/** Thay nội dung trang bằng thông báo khi mục menu chứa trang này đang bị Admin khóa. */
+export function NavGate({ children }: { children: React.ReactNode }) {
+  const items = useNav();
+  const path = usePathname() || "/";
+  const locked = path.startsWith("/admin") ? null : lockedFor(path, items);
+  if (!locked) return <>{children}</>;
+  return (
+    <main className="flex min-h-[70vh] flex-1 flex-col items-center justify-center gap-4 bg-[#0B111E] px-6 text-center text-white">
+      <div className="text-5xl">🔒</div>
+      <h1 className="text-2xl font-black">Mục “{locked.label}” đang tạm khóa</h1>
+      <p className="max-w-md text-slate-400">Quản trị viên đang bảo trì hoặc tạm ngưng mục này. Vui lòng quay lại sau.</p>
+      <Link href="/" className="rounded-full bg-[#10B981] px-6 py-3 font-black text-black">Về trang chủ</Link>
+    </main>
+  );
+}
+
+/** Danh sách mục menu cho header (bỏ mục ẩn). */
+export function NavLinks({ className, lockedClassName, onClick, liveDot }: { className: (active: boolean) => string; lockedClassName: string; onClick?: () => void; liveDot?: boolean }) {
+  const items = useNav();
+  const path = usePathname() || "/";
+  return (
+    <>
+      {items.map((m) => {
+        const active = m.href === "/" ? path === "/" : path.startsWith(m.href);
+        if (m.locked)
+          return (
+            <span key={m.id} className={lockedClassName} title="Đang tạm khóa">
+              🔒 {m.label}
+            </span>
+          );
+        const external = m.href.startsWith("http");
+        return external ? (
+          <a key={m.id} href={m.href} target="_blank" rel="noopener noreferrer" className={className(false)} onClick={onClick}>
+            {m.label}
+          </a>
+        ) : (
+          <Link key={m.id} href={m.href} className={className(active)} onClick={onClick}>
+            {m.label}
+            {liveDot && m.href === "/live" && <span className="absolute right-0.5 top-1 h-2 w-2 animate-pulse rounded-full bg-[#EF4444]" />}
+          </Link>
+        );
+      })}
+    </>
+  );
+}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Bell, Coins, Menu, Search, X } from "lucide-react";
 import AuthButtons from "@/components/AuthButtons";
-import { MENU } from "@/components/predict/SiteHeader";
+import { NavLinks } from "@/components/NavProvider";
 import { usePredict } from "@/components/predict/PredictProvider";
 import { fmt } from "@/lib/predict-data";
 import { ViewToggles } from "@/components/UiPrefs";
@@ -49,9 +49,11 @@ export default function HomeHeader({ query, setQuery }: { query: string; setQuer
           <nav className="absolute right-0 top-0 flex h-full w-72 max-w-[85%] flex-col bg-[#131A2A] p-4 shadow-2xl">
             <div className="mb-4 flex items-center justify-between"><b className="text-lg">Menu</b><button onClick={() => setMenu(false)} className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/5"><X size={20} /></button></div>
             <div className="flex flex-col gap-1">
-              {MENU.map((m) => (
-                <Link key={m.href} href={m.href} onClick={() => setMenu(false)} className="flex h-12 items-center rounded-lg px-3 font-semibold text-slate-200 hover:bg-white/5">{m.label}</Link>
-              ))}
+              <NavLinks
+                onClick={() => setMenu(false)}
+                className={(active) => `flex h-12 items-center rounded-lg px-3 font-semibold hover:bg-white/5 ${active ? "text-[#10B981]" : "text-slate-200"}`}
+                lockedClassName="flex h-12 cursor-not-allowed items-center rounded-lg px-3 font-semibold text-slate-500"
+              />
             </div>
             <div className="mt-auto border-t border-[#1E293B] pt-4"><AuthButtons /></div>
           </nav>
