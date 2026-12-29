@@ -1293,14 +1293,23 @@
     round: { duration: ROUND_SECONDS, left: ROUND_SECONDS, active: true, endedEarly: false },
   };
 
+  // Nòng súng xoay tròn 360° theo tay (đặt false để quay lại giới hạn theo góc)
+  const FULL_ROTATE = true;
+  function wrapAngle(a) {
+    while (a > Math.PI) a -= TAU;
+    while (a < -Math.PI) a += TAU;
+    return a;
+  }
   function clampAngleTo(p, a) {
+    if (FULL_ROTATE) return wrapAngle(a);
     return clamp(a, p.aimMin, p.aimMax);
   }
   function angleTo(p, x, y) {
     return clampAngleTo(p, Math.atan2(y - p.y, x - p.x));
   }
   function approach(cur, target, maxStep) {
-    const d = target - cur;
+    const d = FULL_ROTATE ? wrapAngle(target - cur) : target - cur;
+    if (FULL_ROTATE) return Math.abs(d) <= maxStep ? target : wrapAngle(cur + Math.sign(d) * maxStep);
     if (Math.abs(d) <= maxStep) return target;
     return cur + Math.sign(d) * maxStep;
   }
@@ -2228,7 +2237,7 @@
       const dx = f.x - p.x;
       const dy = f.y - p.y;
       const raw = Math.atan2(dy, dx);
-      if (raw < p.aimMin - 0.35 || raw > p.aimMax + 0.35) continue;
+      if (!FULL_ROTATE && (raw < p.aimMin - 0.35 || raw > p.aimMax + 0.35)) continue;
       const clamped = clampAngleTo(p, raw);
       if (Math.abs(raw - clamped) > 0.6) continue;
       if (f.x < -f.w * 0.2 || f.x > W + f.w * 0.2) continue;
@@ -2264,7 +2273,7 @@
       hasShot = true;
     }
     p.angle = approach(p.angle, aim, 3.4 * dt);
-    if (hasShot && Math.abs(aim - p.angle) < 0.1 && p.fireCd <= 0) {
+    if (hasShot && Math.abs(wrapAngle(aim - p.angle)) < 0.1 && p.fireCd <= 0) {
       if (tryShoot(p)) p.fireCd = rand(0.2, 0.33);
       else p.fireCd = 0.35;
     }
