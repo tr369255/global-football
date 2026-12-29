@@ -1,7 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import type { NeonQueryFunction } from "@neondatabase/serverless";
 
-type Sql = NeonQueryFunction<false, false>;
+export type Sql = NeonQueryFunction<false, false>;
 let ready: Promise<void> | null = null;
 
 /** Tạo/cập nhật bảng cần thiết (an toàn khi chạy nhiều lần). */

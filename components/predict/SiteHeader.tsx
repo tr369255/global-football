@@ -1,29 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import AuthButtons from "@/components/AuthButtons";
+import { NavLinks } from "@/components/NavProvider";
 import { usePredict } from "./PredictProvider";
 import { fmt } from "@/lib/predict-data";
 
-export const MENU = [
-  { href: "/", label: "Trang chủ" },
-  { href: "/live", label: "Tỷ số", live: true },
-  { href: "/fixtures", label: "Lịch đấu" },
-  { href: "/standings", label: "BXH" },
-  { href: "/leagues", label: "Giải đấu" },
-  { href: "/teams", label: "Đội bóng" },
-  { href: "/players", label: "Cầu thủ" },
-  { href: "/predictions", label: "Dự đoán" },
-  { href: "/baccarat", label: "Baccarat" },
-  { href: "/quay-hu", label: "Nổ Hũ" },
-  { href: "/news", label: "Tin tức" },
-  { href: "/bongda", label: "Livescore" },
-  { href: "/wallet", label: "Ví của tôi" },
-];
-
+// Menu do Admin quản lý tại /admin/menu (lib/nav.ts).
 export default function SiteHeader() {
-  const path = usePathname();
   const { points, user } = usePredict();
   return (
     <header className="sticky top-0 z-40 border-b border-[#1E293B] bg-[#0B111E]/95 backdrop-blur">
@@ -42,19 +26,11 @@ export default function SiteHeader() {
         <AuthButtons />
       </div>
       <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 pb-2 text-sm font-semibold">
-        {MENU.map((m) => {
-          const active = m.href === "/" ? path === "/" : path?.startsWith(m.href);
-          return (
-            <Link
-              key={m.href}
-              href={m.href}
-              className={`relative whitespace-nowrap rounded-md px-3 py-1.5 transition ${active ? "bg-[#00C853] text-black" : "text-slate-300 hover:bg-white/5 hover:text-[#00C853]"}`}
-            >
-              {m.label}
-              {m.live && <span className="absolute right-0.5 top-1 h-2 w-2 animate-pulse rounded-full bg-[#EF4444]" />}
-            </Link>
-          );
-        })}
+        <NavLinks
+          liveDot
+          className={(active) => `relative whitespace-nowrap rounded-md px-3 py-1.5 transition ${active ? "bg-[#00C853] text-black" : "text-slate-300 hover:bg-white/5 hover:text-[#00C853]"}`}
+          lockedClassName="cursor-not-allowed whitespace-nowrap rounded-md px-3 py-1.5 text-slate-500"
+        />
       </nav>
     </header>
   );

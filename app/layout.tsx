@@ -3,6 +3,7 @@ import PredictProvider from "@/components/predict/PredictProvider";
 import UiPrefsProvider, { UI_PREFS_SCRIPT } from "@/components/UiPrefs";
 import BetSlip from "@/components/predict/BetSlip";
 import BottomNav from "@/components/home/BottomNav";
+import NavProvider, { NavGate } from "@/components/NavProvider";
 import "./globals.css";
 
 // Luôn hiển thị giao diện máy tính (rộng 1280px); điện thoại tự thu nhỏ cho vừa màn hình và vẫn phóng to được.
@@ -32,11 +33,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col pb-28">
         <UiPrefsProvider>
           <PredictProvider>
-            <div className="gf-frame flex min-h-full flex-1 flex-col">
-              {children}
-              <BetSlip />
-              <BottomNav />
-            </div>
+            <NavProvider>
+              <div className="gf-frame flex min-h-full flex-1 flex-col">
+                <NavGate>{children}</NavGate>
+                <BetSlip />
+                <BottomNav />
+              </div>
+            </NavProvider>
           </PredictProvider>
         </UiPrefsProvider>
       </body>
