@@ -950,11 +950,33 @@
   const endRoundBtn = document.getElementById('endRoundBtn');
   const newRoundBtn = document.getElementById('newRoundBtn');
 
+  // Điện thoại cầm dọc: tự xoay bàn chơi 90° để luôn chơi màn hình ngang
+  let stageRotated = false;
   function fitStage() {
-    const scale = Math.min((window.innerWidth - 16) / W, (window.innerHeight - 16) / H, 1.15);
-    stage.style.transform = 'translate(-50%, -50%) scale(' + scale + ')';
+    const vw = window.innerWidth, vh = window.innerHeight;
+    stageRotated = vh > vw;
+    if (stageRotated) {
+      const scale = Math.min((vh - 8) / W, (vw - 8) / H, 1.15);
+      stage.style.transform = 'translate(-50%, -50%) rotate(90deg) scale(' + scale + ')';
+    } else {
+      const scale = Math.min((vw - 16) / W, (vh - 16) / H, 1.15);
+      stage.style.transform = 'translate(-50%, -50%) scale(' + scale + ')';
+    }
   }
   window.addEventListener('resize', fitStage);
+  window.addEventListener('orientationchange', () => setTimeout(fitStage, 120));
+  // Android: thử khoá ngang khi vào toàn màn hình (iPhone không hỗ trợ, đã có xoay ở trên)
+  function tryLockLandscape() {
+    try {
+      const el = document.documentElement;
+      if (!document.fullscreenElement && el.requestFullscreen && window.matchMedia('(pointer: coarse)').matches) {
+        el.requestFullscreen().then(() => {
+          if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+        }).catch(() => {});
+      }
+    } catch (err) { /* ignore */ }
+  }
+  window.addEventListener('pointerdown', tryLockLandscape, { once: true });
   fitStage();
 
   /* ============================================================
@@ -3071,8 +3093,13 @@
      ============================================================ */
   function updateMouseFromEvent(e) {
     const rect = canvas.getBoundingClientRect();
-    state.mouse.x = clamp((e.clientX - rect.left) * (W / rect.width), 0, W);
-    state.mouse.y = clamp((e.clientY - rect.top) * (H / rect.height), 0, H);
+    if (stageRotated) {
+      state.mouse.x = clamp((e.clientY - rect.top) * (W / rect.height), 0, W);
+      state.mouse.y = clamp((rect.right - e.clientX) * (H / rect.width), 0, H);
+    } else {
+      state.mouse.x = clamp((e.clientX - rect.left) * (W / rect.width), 0, W);
+      state.mouse.y = clamp((e.clientY - rect.top) * (H / rect.height), 0, H);
+    }
     state.mouse.inside = true;
   }
 
