@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>OCEAN ARENA – Cổng Game Giải Trí Xu Ảo</title>
+<style>
+:root{
+  --navy:#06143a; --royal:#0b2a7a; --royal2:#1446c4; --sky:#2f7bff; --cyan:#46d8ff;
+  --gold:#ffd25a; --gold2:#f5a623; --gold3:#fff2b3; --red:#e32636; --text:#eaf1ff; --muted:#9db3e8;
+  --card:#0d2160; --line:rgba(255,210,90,.28);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--text);
+  background:radial-gradient(1200px 600px at 50% -100px,#1d4fd0 0%,#0a2266 45%,#050f2e 100%) fixed;min-height:100vh;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:none}
+a{color:inherit;text-decoration:none}
+.gold-text{background:linear-gradient(180deg,#fff7c9 0%,#ffd25a 45%,#d98b0b 75%,#ffe27a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn-gold{background:linear-gradient(180deg,#ffe57e,#f5a623 60%,#c97a07);color:#3b1d00;font-weight:900;border-radius:999px;padding:10px 22px;
+  box-shadow:0 4px 0 #8a4f00,0 8px 18px rgba(245,166,35,.45),inset 0 2px 0 rgba(255,255,255,.6);letter-spacing:.5px;transition:transform .12s}
+.btn-gold:hover{transform:translateY(-2px)} .btn-gold:active{transform:translateY(2px);box-shadow:0 2px 0 #8a4f00}
+.btn-blue{background:linear-gradient(180deg,#4fa0ff,#1446c4);color:#fff;font-weight:800;border-radius:999px;padding:9px 18px;box-shadow:0 3px 0 #0a2a80,inset 0 2px 0 rgba(255,255,255,.35)}
+.panel{background:linear-gradient(180deg,rgba(20,60,170,.55),rgba(8,25,80,.75));border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)}
+.panel-title{display:flex;align-items:center;gap:8px;padding:12px 14px;font-weight:900;letter-spacing:.8px;font-size:15px;
+  border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(255,210,90,.18),transparent)}
+.panel-title span{color:var(--gold)}
+
+/* HEADER */
+header{position:relative;background:linear-gradient(180deg,#0e3596 0%,#0a2670 70%,#081d57 100%);border-bottom:2px solid var(--gold2);overflow:hidden}
+.top-row{max-width:1320px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:12px 20px;position:relative;z-index:2}
+.logo{font-size:34px;font-weight:1000;letter-spacing:2px;line-height:1;font-family:Impact,"Arial Black",sans-serif;
+  text-shadow:0 2px 0 #b06a00,0 4px 0 #7a4500,0 6px 12px rgba(0,0,0,.6);display:flex;align-items:center;gap:10px;cursor:pointer}
+.logo i{font-style:normal;font-size:34px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.logo small{display:block;font-size:10px;letter-spacing:4px;color:var(--cyan);text-shadow:none;font-family:inherit;font-weight:800;margin-top:4px}
+.user-box{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#ffd25a,#f5a623);display:grid;place-items:center;font-size:20px;border:2px solid #fff3c4}
+.uname{font-weight:800;font-size:14px;line-height:1.2}.uname small{display:block;color:var(--gold);font-size:11px}
+.balance{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.35);border:1px solid var(--gold2);border-radius:999px;padding:6px 14px 6px 8px;font-weight:900}
+.coin{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c2,#ffd25a 40%,#c07c00);display:grid;place-items:center;font-size:12px;color:#7a4500;font-weight:1000;box-shadow:0 0 8px rgba(255,210,90,.7)}
+.balance b{color:var(--gold);font-size:16px;font-variant-numeric:tabular-nums}
+.qbtn{width:38px;height:38px;border-radius:50%;background:linear-gradient(180deg,#3d8bff,#1446c4);display:grid;place-items:center;font-size:17px;border:1px solid rgba(255,255,255,.25);position:relative}
+.qbtn .dot{position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:var(--red);border:2px solid #0a2670}
+.deco{position:absolute;top:0;z-index:1;pointer-events:none;width:200px;height:110px}
+.deco.l{left:0}.deco.r{right:0;transform:scaleX(-1)}
+.ribbon{position:absolute;top:-10px;left:-40px;width:170px;height:30px;background:linear-gradient(180deg,#ff4b5c,#b3121f);transform:rotate(-28deg);top:30px;
+  box-shadow:0 4px 10px rgba(0,0,0,.4);border-top:2px solid #ffd25a;border-bottom:2px solid #ffd25a}
+.ribbon::after{content:"✦ TẾT ✦";position:absolute;inset:0;display:grid;place-items:center;color:#ffe27a;font-weight:900;font-size:12px;letter-spacing:3px}
+.mai{position:absolute;font-size:22px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));animation:sway 4s ease-in-out infinite}
+@keyframes sway{50%{transform:rotate(12deg) translateY(2px)}}
+.branch{position:absolute;left:0;top:0;width:200px;height:110px}
+
+nav.tabs{background:linear-gradient(180deg,#123fae,#0b2a7a);border-top:1px solid rgba(255,255,255,.12);position:relative;z-index:2}
+.tabs-inner{max-width:1320px;margin:0 auto;display:flex;gap:4px;padding:0 12px;overflow-x:auto;scrollbar-width:none}
+.tabs-inner::-webkit-scrollbar{display:none}
+.tab{background:transparent;color:#d9e6ff;font-weight:900;font-size:14px;padding:14px 20px;letter-spacing:.6px;white-space:nowrap;position:relative;border-radius:10px 10px 0 0;transition:.15s}
+.tab:hover{color:var(--gold)}
+.tab.active{background:linear-gradient(180deg,#ffe57e,#f5a623);color:#3b1d00;box-shadow:0 -4px 14px rgba(255,210,90,.5)}
+.tab .hot{position:absolute;top:4px;right:2px;background:var(--red);color:#fff;font-size:9px;padding:1px 5px;border-radius:6px}
+
+.marquee{background:#041033;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 16px;height:38px;overflow:hidden}
+.marquee .spk{flex:none;font-size:18px;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{transform:scale(1.18)}}
+.mq-track{overflow:hidden;flex:1;position:relative;height:100%}
+.mq-text{position:absolute;white-space:nowrap;top:50%;transform:translateY(-50%);animation:mq 32s linear infinite;color:#ffe9a8;font-size:14px;font-weight:600}
+@keyframes mq{from{left:100%}to{left:-260%}}
+
+/* FLOATING */
+.float-bar{position:fixed;right:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:60}
+.fbtn{width:52px;height:52px;border-radius:50%;background:linear-gradient(180deg,#46a2ff,#1446c4);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:19px;border:2px solid rgba(255,210,90,.6);box-shadow:0 6px 16px rgba(0,0,0,.45);position:relative}
+.fbtn small{font-size:8px;font-weight:800;margin-top:1px}
+.fbtn:hover{transform:scale(1.08)}
+
+/* LAYOUT */
+main{max-width:1320px;margin:0 auto;padding:18px 76px 0 20px}
+.grid3{display:grid;grid-template-columns:250px 1fr 270px;gap:18px;align-items:start}
+.side-menu{list-style:none;padding:8px}
+.side-menu li{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;font-weight:700;cursor:pointer;color:#dbe6ff;transition:.15s}
+.side-menu li:hover{background:rgba(255,255,255,.07)}
+.side-menu li.on{background:linear-gradient(90deg,rgba(255,210,90,.35),rgba(255,210,90,.05));color:var(--gold);box-shadow:inset 3px 0 0 var(--gold)}
+.side-menu li em{margin-left:auto;font-style:normal;font-size:11px;background:rgba(0,0,0,.35);padding:2px 7px;border-radius:8px;color:var(--cyan)}
+.boss-list{padding:10px;display:flex;flex-direction:column;gap:10px}
+.boss-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.06)}
+.boss-item .ic{font-size:30px;width:46px;height:46px;display:grid;place-items:center;border-radius:12px;background:radial-gradient(circle,#2a62e0,#0a2266)}
+.boss-item b{display:block;font-size:13px}.boss-item small{color:var(--muted);font-size:11px}
+.cd{margin-left:auto;font-family:"Consolas",monospace;font-weight:900;font-size:16px;color:var(--gold);background:#020a24;padding:4px 8px;border-radius:8px;border:1px solid var(--line)}
+.cd.soon{color:#ff6b6b;animation:pulse .8s infinite}
+
+.hero{position:relative;border-radius:18px;overflow:hidden;min-height:250px;border:2px solid var(--gold2);
+  background:radial-gradient(500px 260px at 78% 60%,rgba(70,216,255,.45),transparent 60%),linear-gradient(120deg,#071a52 0%,#0d3aa8 55%,#062a7a 100%);
+  display:flex;align-items:center;padding:28px 30px;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 40px,rgba(255,255,255,.035) 40px 80px)}
+.hero-txt{position:relative;z-index:2;max-width:58%}
+.hero-tag{display:inline-block;background:var(--red);color:#fff;font-weight:900;font-size:12px;padding:4px 12px;border-radius:999px;letter-spacing:1px;margin-bottom:10px}
+.hero h1{font-family:Impact,"Arial Black",sans-serif;font-size:42px;line-height:1.02;letter-spacing:1px;text-shadow:0 3px 0 #8a4f00,0 8px 20px rgba(0,0,0,.6)}
+.hero h1 .x{display:block;font-size:56px}
+.hero p{color:#cfe0ff;margin:10px 0 16px;font-size:14px}
+.hero-art{position:absolute;right:20px;bottom:-10px;font-size:150px;z-index:1;filter:drop-shadow(0 10px 30px rgba(70,216,255,.6));animation:float 4s ease-in-out infinite}
+.hero-art .sm{position:absolute;font-size:46px}
+@keyframes float{50%{transform:translateY(-12px) rotate(-3deg)}}
+.bubbles span{position:absolute;bottom:-20px;width:10px;height:10px;border-radius:50%;border:1px solid rgba(255,255,255,.5);animation:bub linear infinite}
+@keyframes bub{to{transform:translateY(-300px);opacity:0}}
+
+.cards6{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.gcard{position:relative;border-radius:16px;padding:16px 14px 14px;overflow:hidden;min-height:170px;display:flex;flex-direction:column;justify-content:flex-end;
+  border:1px solid rgba(255,210,90,.45);transform-style:preserve-3d;transition:transform .25s, box-shadow .25s;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+.gcard:hover{transform:perspective(700px) rotateX(6deg) translateY(-6px);box-shadow:0 18px 34px rgba(0,0,0,.55),0 0 22px rgba(255,210,90,.35)}
+.gcard .art{position:absolute;top:8px;right:8px;font-size:68px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5));transition:transform .3s}
+.gcard:hover .art{transform:scale(1.12) rotate(-6deg)}
+.gcard h3{font-family:Impact,"Arial Black",sans-serif;font-size:19px;letter-spacing:.5px;text-shadow:0 2px 0 rgba(0,0,0,.5);position:relative}
+.gcard p{font-size:12px;color:#e3ecff;opacity:.9;margin:2px 0 10px;position:relative}
+.gcard .btn-gold{align-self:flex-start;padding:7px 16px;font-size:12px;position:relative}
+.gcard .badge{position:absolute;top:10px;left:10px;font-size:10px;font-weight:900;padding:3px 8px;border-radius:6px;background:var(--red)}
+.c1{background:linear-gradient(160deg,#0f63d6,#062a7a)}.c2{background:linear-gradient(160deg,#c2410c,#5a1500)}.c3{background:linear-gradient(160deg,#7c1fd1,#2a0a5a)}
+.c4{background:linear-gradient(160deg,#0f9a6a,#033d2a)}.c5{background:linear-gradient(160deg,#d49b0a,#5b3a00)}.c6{background:linear-gradient(160deg,#d11f5a,#4b0322)}
+
+.honor{margin-top:14px;display:flex;align-items:center;border-radius:12px;overflow:hidden;border:1px solid var(--gold2);background:#041033;height:42px}
+.honor .lbl{flex:none;background:linear-gradient(180deg,#ffe57e,#f5a623);color:#3b1d00;font-weight:1000;font-size:12px;height:100%;display:flex;align-items:center;padding:0 14px;gap:6px}
+.honor .mq-text{animation-duration:40s;color:#fff}
+.honor .mq-text b{color:var(--gold)}
+
+.right-col .jp{padding:16px;text-align:center}
+.jp-num{font-family:Impact,"Arial Black",sans-serif;font-size:30px;letter-spacing:1px;font-variant-numeric:tabular-nums;margin:6px 0}
+.mini-list{padding:8px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.mini-list div{display:flex;justify-content:space-between;font-size:13px;padding:8px 10px;background:rgba(0,0,0,.25);border-radius:10px}
+.mini-list b{color:var(--gold)}
+.ticket{padding:14px;display:flex;flex-direction:column;gap:10px}
+.ticket .row{display:flex;justify-content:space-between;font-size:13px;border-bottom:1px dashed rgba(255,255,255,.15);padding-bottom:6px}
+.ticket .row b{color:var(--gold)}
+.ticket .stamp{text-align:center;font-weight:900;color:#7dff9a;border:2px dashed #7dff9a;border-radius:10px;padding:6px;transform:rotate(-3deg)}
+
+.section2{display:grid;grid-template-columns:1fr 1.3fr;gap:18px;margin-top:22px}
+.top-table{width:100%;border-collapse:collapse}
+.top-table td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px}
+.top-table tr:hover td{background:rgba(255,255,255,.04)}
+.medal{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:1000;font-size:13px;color:#3b1d00}
+.m1{background:radial-gradient(circle at 35% 30%,#fff6c2,#ffd25a,#b07200);box-shadow:0 0 10px #ffd25a}
+.m2{background:radial-gradient(circle at 35% 30%,#ffffff,#c9d3e0,#7d8aa0)}
+.m3{background:radial-gradient(circle at 35% 30%,#ffd9b3,#d98a4a,#8a4a17)}
+.mn{background:#163a9a;color:#cfe0ff}
+.win{color:var(--gold);font-weight:900;text-align:right;font-variant-numeric:tabular-nums}
+.hot-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:12px}
+.hsq{aspect-ratio:1/1;border-radius:14px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:10px;
+  border:1px solid rgba(255,210,90,.45);box-shadow:0 8px 18px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.2);transition:.25s}
+.hsq:hover{transform:perspective(600px) rotateY(-8deg) scale(1.04)}
+.hsq .art{position:absolute;top:10%;font-size:56px;filter:drop-shadow(0 8px 8px rgba(0,0,0,.5))}
+.hsq b{font-size:13px;text-align:center;text-shadow:0 2px 2px #000;margin-bottom:6px;position:relative}
+.hsq .btn-gold{padding:5px 12px;font-size:11px;position:relative}
+
+.app-banner{margin-top:22px;border-radius:18px;padding:22px 26px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;
+  background:radial-gradient(400px 200px at 85% 50%,rgba(255,210,90,.25),transparent),linear-gradient(100deg,#0b2a7a,#1446c4 60%,#0b2a7a);border:2px solid var(--gold2)}
+.app-banner h2{font-family:Impact,"Arial Black",sans-serif;font-size:28px;letter-spacing:1px}
+.app-banner p{color:#cfe0ff;margin-top:6px}
+.qr{background:#fff;padding:8px;border-radius:12px;flex:none}
+.store-btns{display:flex;gap:10px;margin-left:auto;flex-wrap:wrap}
+.store{display:flex;align-items:center;gap:10px;background:#000;border:1px solid #555;border-radius:12px;padding:8px 16px;color:#fff;font-size:11px;text-align:left}
+.store b{display:block;font-size:16px}
+.store span.i{font-size:26px}
+
+footer{margin-top:30px;background:#030c28;border-top:2px solid var(--gold2);padding:28px 20px 18px}
+.f-inner{max-width:1320px;margin:0 auto}
+.partners{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:22px}
+.partner{padding:10px 18px;border-radius:10px;background:linear-gradient(180deg,#0f2b78,#081b52);border:1px solid var(--line);font-weight:900;letter-spacing:1px;color:#cfe0ff;font-size:13px}
+.flinks{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}
+.flinks h4{color:var(--gold);margin-bottom:8px;font-size:14px}
+.flinks a{display:block;color:var(--muted);font-size:13px;padding:3px 0}
+.flinks a:hover{color:#fff}
+.copy{text-align:center;color:#6f86c0;font-size:12px;border-top:1px solid rgba(255,255,255,.08);padding-top:14px;line-height:1.7}
+
+/* LOBBY TABLE */
+.lobby-head{display:flex;align-items:center;gap:14px;padding:16px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.lobby-head h2{font-family:Impact,"Arial Black",sans-serif;font-size:26px;letter-spacing:1px}
+.filters{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.filters button{background:rgba(255,255,255,.08);color:#dbe6ff;padding:6px 12px;border-radius:999px;font-weight:700;font-size:12px}
+.filters button.on{background:var(--gold);color:#3b1d00}
+.room-wrap{overflow-x:auto}
+.rooms{width:100%;border-collapse:collapse;min-width:720px}
+.rooms th{text-align:left;font-size:12px;color:var(--gold);padding:12px 14px;background:rgba(0,0,0,.3);letter-spacing:.6px}
+.rooms td{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px}
+.rooms tr:hover td{background:rgba(255,210,90,.06)}
+.rname{display:flex;align-items:center;gap:10px;font-weight:800}
+.rname .ic{font-size:26px;width:42px;height:42px;border-radius:10px;display:grid;place-items:center;background:radial-gradient(circle,#2a62e0,#0a2266);border:1px solid var(--line)}
+.rname small{display:block;color:var(--muted);font-weight:600;font-size:11px}
+.mult{font-weight:1000;padding:3px 9px;border-radius:8px;font-size:13px}
+.mx250{background:#164e9e;color:#bfe0ff}.mx500{background:#7a2bbf;color:#f0d9ff}.mx1000{background:linear-gradient(90deg,#ffd25a,#f5a623);color:#3b1d00}
+.bstat{font-size:12px;font-weight:800}
+.bstat.live{color:#ff6b6b}.bstat.wait{color:#7dd3fc}
+.ppl{color:#7dff9a;font-weight:800}
+.vip-wrap,.ev-wrap{padding:18px;display:grid;gap:14px}
+.vip-levels{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.vip-lv{border-radius:14px;padding:14px 10px;text-align:center;border:1px solid var(--line);background:rgba(0,0,0,.25)}
+.vip-lv.cur{border-color:var(--gold);box-shadow:0 0 18px rgba(255,210,90,.4)}
+.vip-lv .big{font-size:34px}
+.prog{height:12px;background:#020a24;border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,#f5a623,#ffe57e);width:42%}
+.ev-card{display:flex;gap:14px;align-items:center;padding:14px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.ev-card .art{font-size:44px}
+.ev-card b{display:block;font-size:16px;color:var(--gold)}
+.ev-card .btn-gold{margin-left:auto;white-space:nowrap}
+
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(2,8,30,.75);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+.modal-bg.show{display:flex}
+.modal{width:min(440px,100%);border-radius:20px;border:2px solid var(--gold2);background:linear-gradient(180deg,#123fae,#071a52);box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(255,210,90,.25);
+  animation:pop .25s ease-out;overflow:hidden}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.modal-h{padding:16px;text-align:center;background:linear-gradient(180deg,#ffe57e,#f5a623);color:#3b1d00;font-weight:1000;font-size:18px;letter-spacing:1px;position:relative}
+.modal-h .x{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;background:#3b1d00;color:#ffd25a;font-weight:900}
+.modal-b{padding:18px}
+.m-room{display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;background:rgba(0,0,0,.3);margin-bottom:14px}
+.m-room .ic{font-size:40px}
+.m-room small{color:var(--muted)}
+.chips{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}
+.chip{aspect-ratio:1/1;border-radius:50%;font-weight:1000;font-size:14px;color:#fff;border:3px dashed rgba(255,255,255,.6);box-shadow:0 4px 0 rgba(0,0,0,.4),inset 0 0 0 4px rgba(255,255,255,.15);transition:.12s}
+.chip:nth-child(1){background:#1e88e5}.chip:nth-child(2){background:#43a047}.chip:nth-child(3){background:#8e24aa}.chip:nth-child(4){background:#e53935}.chip:nth-child(5){background:linear-gradient(180deg,#ffd25a,#c97a07);color:#3b1d00}
+.chip.on{transform:translateY(-5px) scale(1.06);outline:3px solid var(--gold);outline-offset:2px}
+.amount{display:flex;align-items:center;justify-content:space-between;background:#020a24;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}
+.amount b{font-size:22px;color:var(--gold);font-variant-numeric:tabular-nums}
+.m-note{font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.5}
+.confirm{width:100%;padding:14px;font-size:16px}
+.toast{position:fixed;left:50%;top:90px;transform:translateX(-50%);background:#020a24;border:1px solid var(--gold2);color:#ffe9a8;padding:10px 18px;border-radius:12px;z-index:200;font-weight:700;display:none;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+
+/* GAME */
+#game{position:fixed;inset:0;z-index:150;display:none;background:#021033}
+#game.show{display:block}
+#cv{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.g-top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:10px 12px;pointer-events:none}
+.g-top>*{pointer-events:auto}
+.g-back{background:linear-gradient(180deg,#ffe57e,#f5a623);color:#3b1d00;font-weight:1000;padding:9px 14px;border-radius:999px;box-shadow:0 3px 0 #8a4f00;font-size:13px}
+.g-info{display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px}
+.g-info b{color:var(--gold);font-variant-numeric:tabular-nums}
+.g-room{color:#bfe0ff;font-weight:800;font-size:13px}
+.g-sound{margin-left:auto;width:44px;height:44px;border-radius:50%;background:linear-gradient(180deg,#46a2ff,#1446c4);font-size:20px;border:2px solid rgba(255,210,90,.6)}
+.g-bottom{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.5);border:1px solid var(--line);border-radius:999px;padding:6px 10px}
+.g-bottom button{width:38px;height:38px;border-radius:50%;background:#1446c4;color:#fff;font-size:22px;font-weight:900}
+.g-bottom .bet{min-width:110px;text-align:center;font-weight:900}
+.g-bottom .bet b{color:var(--gold);font-size:18px;display:block;line-height:1}
+.g-bottom .bet small{font-size:10px;color:#bfe0ff}
+.alert-frame{position:absolute;inset:0;pointer-events:none;border:0 solid #ff1a1a;opacity:0}
+.alert-frame.on{animation:redflash 1.8s ease-out}
+@keyframes redflash{0%,20%,40%,60%,80%{opacity:1;border-width:14px;box-shadow:inset 0 0 80px rgba(255,0,0,.75)}10%,30%,50%,70%{opacity:.25}100%{opacity:0}}
+.alert-text{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-family:Impact,"Arial Black",sans-serif;font-size:clamp(20px,4.4vw,44px);color:#fff;
+  text-shadow:0 0 12px #ff0000,0 4px 0 #8a0000;white-space:nowrap;display:none;text-align:center;letter-spacing:1px;background:rgba(80,0,0,.55);padding:10px 20px;border-radius:14px;border:2px solid #ff4b4b}
+.alert-text.on{display:block;animation:shake .18s linear 10}
+@keyframes shake{25%{transform:translate(-51%,-50%)}75%{transform:translate(-49%,-50%)}}
+.rot-hint{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,10,40,.92);z-index:5;text-align:center;font-weight:800;padding:20px}
+
+/* RESPONSIVE */
+@media (max-width:1100px){.grid3{grid-template-columns:230px 1fr}.right-col{display:none}}
+@media (max-width:820px){
+  main{padding:12px 12px 0}
+  .grid3{grid-template-columns:1fr}
+  .left-col{order:2}
+  .section2{grid-template-columns:1fr}
+  .cards6{grid-template-columns:repeat(2,1fr)}
+  .hero h1{font-size:30px}.hero h1 .x{font-size:40px}.hero-txt{max-width:70%}.hero-art{font-size:100px}
+  .flinks{grid-template-columns:repeat(2,1fr)}
+  .vip-levels{grid-template-columns:repeat(3,1fr)}
+  .logo{font-size:24px}.logo i{font-size:26px}
+  .uname{display:none}
+  .float-bar{right:6px;top:auto;bottom:16px;transform:none}
+  .fbtn{width:44px;height:44px;font-size:16px}
+  .deco{width:130px;transform-origin:left top}
+}
+@media (max-width:480px){.qbtn.opt{display:none}.hot-grid{grid-template-columns:repeat(2,1fr)}.tab{padding:12px 14px;font-size:13px}}
+</style>
+</head>
+<body>
+
+<header id="top">
+  <svg class="deco l" viewBox="0 0 200 110" aria-hidden="true">
+    <path d="M0 18 C40 30 70 22 100 40 S150 70 190 64" stroke="#5a2d0c" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M60 26 C70 10 80 6 92 2" stroke="#5a2d0c" stroke-width="3" fill="none"/>
+    <g fill="#ffd400" stroke="#e39b00" stroke-width="1">
+      <g transform="translate(40,24)"><circle r="7"/><circle cx="8" cy="0" r="7"/><circle cx="4" cy="-7" r="7"/><circle cx="-4" cy="-6" r="7"/><circle cx="-5" cy="3" r="7"/><circle cx="1" cy="0" r="3" fill="#e36a00"/></g>
+      <g transform="translate(112,46) scale(.85)"><circle r="7"/><circle cx="8" cy="0" r="7"/><circle cx="4" cy="-7" r="7"/><circle cx="-4" cy="-6" r="7"/><circle cx="-5" cy="3" r="7"/><circle cx="1" cy="0" r="3" fill="#e36a00"/></g>
+      <g transform="translate(168,62) scale(.7)"><circle r="7"/><circle cx="8" cy="0" r="7"/><circle cx="4" cy="-7" r="7"/><circle cx="-4" cy="-6" r="7"/><circle cx="-5" cy="3" r="7"/><circle cx="1" cy="0" r="3" fill="#e36a00"/></g>
+      <g transform="translate(86,6) scale(.6)"><circle r="7"/><circle cx="8" cy="0" r="7"/><circle cx="4" cy="-7" r="7"/><circle cx="-4" cy="-6" r="7"/><circle cx="-5" cy="3" r="7"/></g>
+    </g>
+    <g transform="translate(18,40)"><rect x="-6" y="0" width="12" height="20" rx="3" fill="#e32636" stroke="#ffd25a"/><line x1="0" y1="-12" x2="0" y2="0" stroke="#ffd25a"/><path d="M-3 20 L0 30 L3 20" fill="#ffd25a"/><text x="0" y="14" font-size="9" text-anchor="middle" fill="#ffd25a" font-weight="900">福</text></g>
+  </svg>
+  <svg class="deco r" viewBox="0 0 200 110" aria-hidden="true">
+    <path d="M0 18 C40 30 70 22 100 40 S150 70 190 64" stroke="#5a2d0c" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <g fill="#ffd400" stroke="#e39b00" stroke-width="1">
+      <g transform="translate(46,26)"><circle r="7"/><circle cx="8" cy="0" r="7"/><circle cx="4" cy="-7" r="7"/><circle cx="-4" cy="-6" r="7"/><circle cx="-5" cy="3" r="7"/><circle cx="1" cy="0" r="3" fill="#e36a00"/></g>
+      <g transform="translate(126,52) scale(.8)"><circle r="7"/><circle cx="8" cy="0" r="7"/><circle cx="4" cy="-7" r="7"/><circle cx="-4" cy="-6" r="7"/><circle cx="-5" cy="3" r="7"/><circle cx="1" cy="0" r="3" fill="#e36a00"/></g>
+    </g>
+    <path d="M-10 60 L150 -10 L170 10 L10 82 Z" fill="#c8102e" stroke="#ffd25a" stroke-width="2"/>
+    <path d="M20 70 L30 96 L42 66 Z" fill="#a00d24"/>
+  </svg>
+
+  <div class="top-row">
+    <div class="logo" onclick="goTab('home')"><i>🔱</i><div><span class="gold-text">OCEAN ARENA</span><small>CỔNG GIẢI TRÍ XU ẢO</small></div></div>
+    <div class="user-box">
+      <div class="avatar">🧜</div>
+      <div class="uname">Trung<small>VIP 3 · ID 170076</small></div>
+      <div class="balance"><span class="coin">$</span><b id="bal">1,250,000</b> <span style="font-size:12px;color:#cfe0ff">Xu</span></div>
+      <button class="qbtn" title="Quà tặng hằng ngày" onclick="dailyGift()">🎁<span class="dot"></span></button>
+      <button class="qbtn opt" title="Hộp thư" onclick="toast('📬 Bạn có 2 thư mới từ Ocean Arena')">✉️</button>
+      <button class="qbtn" id="hdrSound" title="Bật / tắt âm thanh" onclick="toggleSound()">🔊</button>
+      <button class="qbtn opt" title="Cài đặt" onclick="toast('⚙️ Cài đặt sẽ sớm có mặt')">⚙️</button>
+    </div>
+  </div>
+  <nav class="tabs">
+    <div class="tabs-inner" id="tabs">
+      <button class="tab active" data-tab="home">🏠 TRANG CHỦ</button>
+      <button class="tab" data-tab="fish">🐟 BẮN CÁ<span class="hot">HOT</span></button>
+      <button class="tab" data-tab="slot">🏺 NỔ HŨ</button>
+      <button class="tab" data-tab="casino">🎰 CASINO</button>
+      <button class="tab" data-tab="card">🃏 GAME BÀI</button>
+      <button class="tab" data-tab="event">🎉 SỰ KIỆN</button>
+      <button class="tab" data-tab="vip">👑 VIP</button>
+    </div>
+  </nav>
+  <div class="marquee">
+    <span class="spk">📢</span>
+    <div class="mq-track"><div class="mq-text">🎊 Chào mừng đến OCEAN ARENA – thiên đường săn cá đại dương! &nbsp;•&nbsp; 🐉 Boss Rồng Vàng xuất hiện mỗi 15 phút tại Đảo Rồng, thưởng tới x1000 &nbsp;•&nbsp; 🎁 Đăng nhập mỗi ngày nhận 50,000 xu ảo miễn phí &nbsp;•&nbsp; ⚠️ Toàn bộ xu trong cổng game là xu ảo dùng để giải trí, không nạp – không rút – không quy đổi thành tiền thật.</div></div>
+  </div>
+</header>
+
+<div class="float-bar">
+  <button class="fbtn" onclick="toast('💬 Hỗ trợ 24/7: đội ngũ CSKH luôn sẵn sàng')">🎧<small>24/7</small></button>
+  <button class="fbtn" onclick="toast('👥 Cộng đồng Ocean Arena: Telegram @tacos170')">👥<small>NHÓM</small></button>
+  <button class="fbtn" onclick="document.getElementById('appBanner').scrollIntoView({behavior:'smooth'})">📲<small>APP</small></button>
+  <button class="fbtn" onclick="window.scrollTo({top:0,behavior:'smooth'})">⬆️<small>LÊN</small></button>
+</div>
+
+<main>
+  <div class="grid3">
+    <!-- LEFT -->
+    <aside class="left-col" style="display:flex;flex-direction:column;gap:16px">
+      <div class="panel" id="ticketPanel" style="display:none">
+        <div class="panel-title">🎟️ <span>PHIẾU CHỌN PHÒNG</span></div>
+        <div class="ticket" id="ticketBody"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">🎮 <span>SẢNH TRÒ CHƠI</span></div>
+        <ul class="side-menu" id="halls">
+          <li class="on" data-hall="all">🌊 Tất cả phòng <em>24</em></li>
+          <li data-hall="newbie">🐠 Biển Tân Thủ <em>8</em></li>
+          <li data-hall="coral">🪸 Vịnh San Hô <em>6</em></li>
+          <li data-hall="boss">🦈 Boss Đại Dương <em>4</em></li>
+          <li data-hall="dragon">🐉 Đảo Rồng <em>3</em></li>
+          <li data-hall="vip">👑 Sảnh VIP <em>3</em></li>
+        </ul>
+      </div>
+      <div class="panel">
+        <div class="panel-title">⏰ <span>LỊCH BOSS SẮP RA</span></div>
+        <div class="boss-list" id="bossList"></div>
+      </div>
+    </aside>
+
+    <!-- CENTER -->
+    <section id="center"></section>
+
+    <!-- RIGHT -->
+    <aside class="right-col" style="display:flex;flex-direction:column;gap:16px">
+      <div class="panel jp">
+        <div style="font-weight:900;letter-spacing:1px">🏺 HŨ TÍCH LŨY</div>
+        <div class="jp-num gold-text" id="jackpot">88,888,888</div>
+        <small style="color:var(--muted)">Xu ảo · cập nhật liên tục</small>
+      </div>
+      <div class="panel">
+        <div class="panel-title">📅 <span>NHIỆM VỤ HÔM NAY</span></div>
+        <div class="mini-list">
+          <div>Hạ 50 cá bất kỳ <b>+20K</b></div>
+          <div>Săn 1 Boss <b>+100K</b></div>
+          <div>Chơi 3 phòng khác nhau <b>+30K</b></div>
+          <div>Đăng nhập 7 ngày <b>+500K</b></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">🌟 <span>NGƯỜI CHƠI ONLINE</span></div>
+        <div style="padding:16px;text-align:center"><div class="jp-num" style="color:#7dff9a" id="online">12,486</div><small style="color:var(--muted)">đang săn cá cùng bạn</small></div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="homeLower">
+    <div class="section2">
+      <div class="panel">
+        <div class="panel-title">🏆 <span>TOP SĂN HŨ &amp; BOSS HÔM NAY</span></div>
+        <table class="top-table" id="topTable"></table>
+      </div>
+      <div class="panel">
+        <div class="panel-title">🔥 <span>TRÒ CHƠI HOT ĐỀ XUẤT</span></div>
+        <div class="hot-grid">
+          <div class="hsq c1"><span class="art">🐲</span><b>Bắn Cá Ngũ Long</b><button class="btn-gold" onclick="goTab('fish')">CHƠI NGAY</button></div>
+          <div class="hsq c5"><span class="art">🗿</span><b>Kho Báu Aztec</b><button class="btn-gold" onclick="goTab('slot')">CHƠI NGAY</button></div>
+          <div class="hsq c6"><span class="art">🐱</span><b>Neko May Mắn</b><button class="btn-gold" onclick="goTab('slot')">CHƠI NGAY</button></div>
+          <div class="hsq c4"><span class="art">🀄</span><b>Đường Mạt Chược</b><button class="btn-gold" onclick="goTab('card')">CHƠI NGAY</button></div>
+          <div class="hsq c3"><span class="art">🚀</span><b>Bắt Cá Vũ Trụ</b><button class="btn-gold" onclick="goTab('fish')">CHƠI NGAY</button></div>
+          <div class="hsq c2"><span class="art">🎲</span><b>Tài Xỉu Đại Dương</b><button class="btn-gold" onclick="goTab('casino')">CHƠI NGAY</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="app-banner" id="appBanner">
+      <canvas class="qr" id="qr" width="112" height="112"></canvas>
+      <div>
+        <h2 class="gold-text">TẢI APP OCEAN ARENA</h2>
+        <p>NHẬN CODE TÂN THỦ MIỄN PHÍ – quét mã QR hoặc chọn hệ điều hành của bạn.</p>
+        <p style="margin-top:8px;font-weight:900;color:var(--gold)">🎁 Code: OCEAN2027</p>
+      </div>
+      <div class="store-btns">
+        <button class="store" onclick="toast('📲 Bản iOS sắp ra mắt')"><span class="i"></span><div>Tải về trên<b>App Store</b></div></button>
+        <button class="store" onclick="toast('📲 Bản Android sắp ra mắt')"><span class="i">▶</span><div>Tải về trên<b>Google Play</b></div></button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="f-inner">
+    <div class="partners">
+      <span class="partner">🐙 JILI</span><span class="partner">🎴 PG SOFT</span><span class="partner">🔷 CQ9</span><span class="partner">🦁 PRAGMATIC</span><span class="partner">🌀 FA CHAI</span><span class="partner">💎 KA GAMING</span>
+    </div>
+    <div class="flinks">
+      <div><h4>Trò chơi</h4><a href="#" onclick="goTab('fish');return false">Bắn Cá</a><a href="#" onclick="goTab('slot');return false">Nổ Hũ</a><a href="#" onclick="goTab('casino');return false">Casino</a><a href="#" onclick="goTab('card');return false">Game Bài</a></div>
+      <div><h4>Thông tin</h4><a href="#">Giới thiệu</a><a href="#">Điều khoản sử dụng</a><a href="#">Chính sách bảo mật</a><a href="#">Chơi có trách nhiệm</a></div>
+      <div><h4>Hỗ trợ</h4><a href="#">Trung tâm trợ giúp</a><a href="#">Câu hỏi thường gặp</a><a href="#">Liên hệ 24/7</a><a href="#">Báo lỗi</a></div>
+      <div><h4>Cộng đồng</h4><a href="#">Telegram</a><a href="#">Facebook</a><a href="#">YouTube</a><a href="#">TikTok</a></div>
+    </div>
+    <div class="copy">© 2027 OCEAN ARENA. Mọi quyền được bảo lưu.<br />Cổng game giải trí dùng 100% xu ảo – không nạp tiền, không rút tiền, không quy đổi ra tiền thật hay hiện vật.</div>
+  </div>
+</footer>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="modal-h">XÁC NHẬN VÀO PHÒNG<button class="x" onclick="closeModal()">✕</button></div>
+    <div class="modal-b">
+      <div class="m-room" id="mRoom"></div>
+      <div style="font-weight:800;font-size:13px">Chọn nhanh mức xu mang vào phòng:</div>
+      <div class="chips" id="chips">
+        <button class="chip" data-v="100">100</button><button class="chip" data-v="500">500</button><button class="chip" data-v="1000">1K</button><button class="chip" data-v="5000">5K</button><button class="chip" data-v="max">MAX</button>
+      </div>
+      <div class="amount"><span>Số xu mang vào</span><b id="mAmt">0</b></div>
+      <div class="m-note">Xu được trừ khỏi số dư và dùng để bắn trong phòng. Khi bấm “Quay về Sảnh”, số xu còn lại sẽ được cộng trả về tài khoản.</div>
+      <button class="btn-gold confirm" id="confirmBtn">XÁC NHẬN VÀO CHƠI</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- GAME -->
+<div id="game">
+  <canvas id="cv"></canvas>
+  <div class="alert-frame" id="aFrame"></div>
+  <div class="alert-text" id="aText">⚠️ CẢNH BÁO: BOSS KHỔNG LỒ XUẤT HIỆN! ⚠️</div>
+  <div class="g-top">
+    <button class="g-back" onclick="leaveGame()">⬅ Quay về Sảnh</button>
+    <span class="g-room" id="gRoom"></span>
+    <div class="g-info"><span class="coin">$</span><b id="gCoins">0</b></div>
+    <button class="g-sound" id="gSound" onclick="toggleSound()" title="Bật / tắt toàn bộ âm thanh">🔊</button>
+  </div>
+  <div class="g-bottom">
+    <button onclick="changeBet(-1)">−</button>
+    <div class="bet"><b id="gBet">10</b><small>XU / PHÁT</small></div>
+    <button onclick="changeBet(1)">+</button>
+  </div>
+</div>
+
+<script>
+/* ================= SOUND MANAGER (Web Audio API, 100% tổng hợp) ================= */
+const SoundManager = (() => {
+  let ctx = null, master = null, sfxBus = null, musicBus = null, enabled = true, bgmTimer = null, bgmOn = false;
+  function init() {
+    if (ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(master);
+    musicBus = ctx.createGain(); musicBus.gain.value = 0.15; musicBus.connect(master); // 15%
+  }
+  function resume() { init(); if (ctx && ctx.state === 'suspended') ctx.resume(); }
+  function tone(freq, t0, dur, type = 'sine', vol = 0.3, bus = sfxBus, endFreq = null) {
+    if (!ctx) return;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(bus); o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  function noise(t0, dur, vol = 0.3, fFreq = 800) {
+    if (!ctx) return;
+    const len = Math.floor(ctx.sampleRate * dur), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const s = ctx.createBufferSource(); s.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = fFreq;
+    const g = ctx.createGain(); g.gain.value = vol;
+    s.connect(f); f.connect(g); g.connect(sfxBus); s.start(t0);
+  }
+  const ok = () => enabled && ctx;
+  return {
+    resume,
+    get enabled() { return enabled; },
+    setEnabled(v) { enabled = v; init(); if (master) master.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, 0.03); },
+    // (1) Tiếng bắn lưới gọn: sine 650Hz -> 140Hz trong 0.12s
+    playShoot() { if (!ok()) return; const t = ctx.currentTime; tone(650, t, 0.12, 'sine', 0.35, sfxBus, 140); },
+    // (2) Trúng cá: đầm, có lực
+    playHit() { if (!ok()) return; const t = ctx.currentTime; tone(180, t, 0.16, 'triangle', 0.45, sfxBus, 55); noise(t, 0.09, 0.35, 1400); tone(90, t, 0.2, 'sine', 0.4, sfxBus, 40); },
+    // (3) Ăn xu: 2 nốt 1100Hz và 1480Hz
+    playCoin() { if (!ok()) return; const t = ctx.currentTime; tone(1100, t, 0.12, 'square', 0.12); tone(1480, t + 0.07, 0.22, 'square', 0.12); tone(2960, t + 0.07, 0.18, 'sine', 0.05); },
+    // (4) Còi báo động tàu ngầm: 3 nhịp trầm 160->130Hz + nhịp cao 880->660Hz
+    playBossAlert() {
+      if (!ok()) return; const t = ctx.currentTime;
+      for (let i = 0; i < 3; i++) {
+        const s = t + i * 0.6;
+        tone(160, s, 0.5, 'sawtooth', 0.32, sfxBus, 130);
+        tone(80, s, 0.5, 'square', 0.12, sfxBus, 65);
+        tone(880, s + 0.02, 0.26, 'square', 0.13, sfxBus, 660);
+        tone(880, s + 0.3, 0.26, 'square', 0.13, sfxBus, 660);
+      }
+    },
+    // (5) Giai điệu chiến thắng dồn dập
+    playJackpot() {
+      if (!ok()) return; const t = ctx.currentTime;
+      const notes = [523, 659, 784, 1047, 784, 1047, 1319, 1568, 1319, 1568, 2093];
+      notes.forEach((f, i) => { tone(f, t + i * 0.085, 0.16, 'square', 0.12); tone(f / 2, t + i * 0.085, 0.14, 'triangle', 0.14); });
+      [1047, 1319, 1568, 2093].forEach((f) => tone(f, t + notes.length * 0.085, 0.9, 'triangle', 0.1));
+      for (let i = 0; i < 10; i++) tone(1100 + Math.random() * 900, t + 0.2 + i * 0.09, 0.1, 'sine', 0.06);
+    },
+    // (6) Nhạc nền đại dương nhẹ nhàng, lặp lại, âm lượng 15%
+    playBGM() {
+      init(); if (!ctx || bgmOn) return; bgmOn = true;
+      const chords = [[220, 277.2, 329.6], [196, 246.9, 293.7], [174.6, 220, 261.6], [196, 246.9, 329.6]];
+      const melody = [659, 587, 523, 587, 659, 784, 659, 587, 523, 494, 440, 494, 523, 587, 494, 440];
+      const bar = 2.4; let step = 0;
+      const schedule = () => {
+        if (!bgmOn) return;
+        const t = ctx.currentTime + 0.05, c = chords[step % 4];
+        c.forEach((f) => { tone(f, t, bar * 0.98, 'sine', 0.22, musicBus); tone(f * 2, t + 0.01, bar * 0.9, 'triangle', 0.05, musicBus); });
+        tone(c[0] / 2, t, bar, 'sine', 0.3, musicBus);
+        for (let i = 0; i < 4; i++) tone(melody[(step * 4 + i) % 16], t + i * (bar / 4), bar / 4 * 0.95, 'sine', 0.12, musicBus);
+        for (let i = 0; i < 3; i++) tone(1800 + Math.random() * 1600, t + Math.random() * bar, 0.25, 'sine', 0.025, musicBus); // bong bóng
+        step++;
+      };
+      schedule(); bgmTimer = setInterval(schedule, bar * 1000);
+    },
+    stopBGM() { bgmOn = false; clearInterval(bgmTimer); },
+  };
+})();
+// Tự gọi AudioContext.resume() ở lần click đầu tiên
+['pointerdown', 'click', 'touchstart', 'keydown'].forEach((ev) => window.addEventListener(ev, function first() {
+  SoundManager.resume(); SoundManager.playBGM();
+  ['pointerdown', 'click', 'touchstart', 'keydown'].forEach((e) => window.removeEventListener(e, first));
+}, { once: true, passive: true }));
+
+function toggleSound() {
+  SoundManager.resume();
+  SoundManager.setEnabled(!SoundManager.enabled);
+  const ic = SoundManager.enabled ? '🔊' : '🔇';
+  document.getElementById('hdrSound').textContent = ic;
+  document.getElementById('gSound').textContent = ic;
+  toast(SoundManager.enabled ? '🔊 Đã bật âm thanh & nhạc nền' : '🔇 Đã tắt toàn bộ âm thanh');
+}
+
+/* ================= TIỆN ÍCH ================= */
+const $ = (s) => document.querySelector(s);
+const fmt = (n) => Math.floor(n).toLocaleString('en-US');
+let balance = 1250000;
+function setBal(v) { balance = Math.max(0, v); $('#bal').textContent = fmt(balance); }
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => (t.style.display = 'none'), 2400); }
+let giftTaken = false;
+function dailyGift() { if (giftTaken) return toast('🎁 Hôm nay bạn đã nhận quà rồi, quay lại vào ngày mai nhé!'); giftTaken = true; setBal(balance + 50000); SoundManager.resume(); SoundManager.playCoin(); toast('🎁 Nhận 50,000 xu ảo quà đăng nhập!'); }
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
+/* ================= LỊCH BOSS ================= */
+const bosses = [
+  { ic: '🐉', name: 'Rồng Vàng', where: 'Đảo Rồng · x1000', left: 312 },
+  { ic: '🦈', name: 'Cá Mập Kim Cương', where: 'Boss Đại Dương · x500', left: 95 },
+  { ic: '🐙', name: 'Bạch Tuộc Khổng Lồ', where: 'Vịnh San Hô · x250', left: 641 },
+];
+function renderBoss() {
+  $('#bossList').innerHTML = bosses.map((b) => {
+    const m = String(Math.floor(b.left / 60)).padStart(2, '0'), s = String(b.left % 60).padStart(2, '0');
+    return `<div class="boss-item"><span class="ic">${b.ic}</span><div><b>${b.name}</b><small>${b.where}</small></div><span class="cd ${b.left < 60 ? 'soon' : ''}">${m}:${s}</span></div>`;
+  }).join('');
+}
+setInterval(() => { bosses.forEach((b) => { b.left--; if (b.left < 0) b.left = 600 + Math.floor(Math.random() * 300); }); renderBoss(); }, 1000);
+renderBoss();
+
+/* hũ & online */
+let jp = 88888888;
+setInterval(() => { jp += Math.floor(rnd(120, 2400)); $('#jackpot').textContent = fmt(jp); $('#online').textContent = fmt(12000 + Math.floor(rnd(0, 900))); }, 900);
+
+/* ================= DỮ LIỆU ================= */
+const names = ['Long***88', 'Hải***Vũ', 'Mai***99', 'Tuấn***Kh', 'Ngọc***Lan', 'Phát***68', 'Bảo***Anh', 'Thảo***Vy', 'Minh***Tú', 'Quân***79'];
+const TOP_WIN = [
+  ['Long***88', 'Săn Rồng Vàng', 12580000], ['Mai***99', 'Nổ Hũ Thần Tài', 9860000], ['Phát***68', 'Cá Mập Kim Cương', 7420000],
+  ['Ngọc***Lan', 'Bạch Tuộc Khổng Lồ', 5130000], ['Hải***Vũ', 'Kho Báu Aztec', 3990000], ['Bảo***Anh', 'Neko May Mắn', 2860000], ['Minh***Tú', 'Bắn Cá Ngũ Long', 1975000],
+];
+$("#topTable").innerHTML = TOP_WIN.map((r, i) => `<tr><td style="width:46px"><span class="medal ${i < 3 ? 'm' + (i + 1) : 'mn'}">${i + 1}</span></td><td><b>${r[0]}</b><div style="font-size:11px;color:var(--muted)">${r[1]}</div></td><td class="win">+${fmt(r[2])}</td></tr>`).join('');
+
+const ROOMS = {
+  fish: { title: '🐟 SẢNH BẮN CÁ', list: [
+    ['🐠', 'Biển Tân Thủ 1', 'newbie', 10, 1000, 'x250'], ['🐡', 'Biển Tân Thủ 2', 'newbie', 10, 1000, 'x250'], ['🪸', 'Vịnh San Hô Xanh', 'coral', 50, 5000, 'x250'],
+    ['🦀', 'Vịnh San Hô Đỏ', 'coral', 100, 10000, 'x500'], ['🦈', 'Hang Cá Mập', 'boss', 200, 20000, 'x500'], ['🐙', 'Vực Bạch Tuộc', 'boss', 500, 50000, 'x500'],
+    ['🐉', 'Đảo Rồng Vàng', 'dragon', 1000, 100000, 'x1000'], ['🐲', 'Ngũ Long Hội Tụ', 'dragon', 2000, 200000, 'x1000'], ['👑', 'Sảnh VIP Hoàng Gia', 'vip', 5000, 500000, 'x1000'],
+  ] },
+  slot: { title: '🏺 SẢNH NỔ HŨ', list: [
+    ['🏺', 'Nổ Hũ Thần Tài', 'all', 100, 10000, 'x500'], ['🗿', 'Kho Báu Aztec', 'all', 200, 20000, 'x500'], ['🐱', 'Neko May Mắn', 'newbie', 50, 5000, 'x250'],
+    ['💎', 'Kim Cương Đại Dương', 'vip', 1000, 100000, 'x1000'], ['🐉', 'Long Vương Bảo Tàng', 'dragon', 500, 50000, 'x1000'], ['🧧', 'Lì Xì Ngày Tết', 'coral', 100, 10000, 'x250'],
+  ] },
+  casino: { title: '🎰 SẢNH CASINO', list: [
+    ['🎲', 'Tài Xỉu Đại Dương', 'all', 100, 50000, 'x250'], ['🎡', 'Vòng Quay Ngọc Trai', 'coral', 200, 20000, 'x500'], ['🃏', 'Baccarat Hoàng Gia', 'vip', 1000, 200000, 'x500'],
+    ['🔴', 'Roulette Biển Sâu', 'boss', 500, 50000, 'x1000'], ['🐚', 'Xóc Đĩa Vỏ Sò', 'newbie', 50, 5000, 'x250'],
+  ] },
+  card: { title: '🃏 SẢNH GAME BÀI', list: [
+    ['🀄', 'Đường Mạt Chược', 'all', 100, 10000, 'x250'], ['♠️', 'Tiến Lên Miền Nam', 'newbie', 50, 5000, 'x250'], ['♥️', 'Phỏm Đại Dương', 'coral', 100, 10000, 'x500'],
+    ['♦️', 'Mậu Binh Hoàng Gia', 'vip', 1000, 100000, 'x1000'], ['♣️', 'Poker Rồng Vàng', 'dragon', 500, 50000, 'x1000'],
+  ] },
+};
+const roomState = {};
+Object.entries(ROOMS).forEach(([k, v]) => v.list.forEach((r, i) => { roomState[k + i] = { ppl: Math.floor(rnd(20, 380)), boss: Math.random() < 0.35 }; }));
+
+/* ================= GIAO DIỆN ================= */
+let curTab = 'home', curHall = 'all';
+function homeHTML() {
+  return `
+  <div class="hero">
+    <div class="bubbles">${Array.from({ length: 12 }, (_, i) => `<span style="left:${8 * i + 4}%;animation-duration:${4 + (i % 5)}s;animation-delay:${i * 0.4}s"></span>`).join('')}</div>
+    <div class="hero-txt">
+      <span class="hero-tag">🔥 SỰ KIỆN ĐẶC BIỆT</span>
+      <h1 class="gold-text">ĐẠI TIỆC SĂN BOSS<span class="x">X1000 TIỀN THƯỞNG</span></h1>
+      <p>Rồng Vàng, Cá Mập Kim Cương và Bạch Tuộc Khổng Lồ đã thức giấc. Hạ Boss nhận ngay thưởng xu ảo gấp 1000 lần!</p>
+      <button class="btn-gold" style="font-size:16px;padding:12px 30px" onclick="goTab('fish')">CHƠI NGAY</button>
+    </div>
+    <div class="hero-art">🐉<span class="sm" style="left:-60px;top:70px">🐠</span><span class="sm" style="left:-10px;top:-20px">🫧</span></div>
+  </div>
+  <div class="cards6">
+    ${[['c1', '🐟', 'BẮN CÁ ĐẠI DƯƠNG', 'Hơn 40 loài cá, thưởng tới x1000', 'fish', 'HOT'], ['c2', '🏺', 'NỔ HŨ THẦN TÀI', 'Hũ tích lũy hàng chục triệu xu', 'slot', 'MỚI'],
+       ['c3', '🎰', 'CASINO TRỰC TUYẾN', 'Tài xỉu, Roulette, Baccarat', 'casino', ''], ['c4', '🃏', 'GAME BÀI ĐỔI THƯỞNG', 'Tiến lên, Phỏm, Mậu binh', 'card', ''],
+       ['c5', '🐉', 'SĂN BOSS RỒNG VÀNG', 'Boss xuất hiện mỗi 15 phút', 'fish', 'x1000'], ['c6', '👑', 'SỰ KIỆN VIP', 'Quà độc quyền cho thành viên VIP', 'vip', 'VIP']]
+      .map(([c, a, t, d, tab, bd]) => `<div class="gcard ${c}">${bd ? `<span class="badge">${bd}</span>` : ''}<span class="art">${a}</span><h3>${t}</h3><p>${d}</p><button class="btn-gold" onclick="goTab('${tab}')">CHƠI NGAY</button></div>`).join('')}
+  </div>
+  <div class="honor"><span class="lbl">🏅 BẢNG VINH DANH</span><div class="mq-track"><div class="mq-text" id="honorText"></div></div></div>`;
+}
+function honorText() {
+  const items = Array.from({ length: 10 }, () => `🎉 <b>${pick(names)}</b> vừa trúng <b>${fmt(rnd(50000, 9000000))} xu</b> tại ${pick(['Đảo Rồng Vàng', 'Nổ Hũ Thần Tài', 'Hang Cá Mập', 'Kho Báu Aztec', 'Vực Bạch Tuộc', 'Neko May Mắn'])}`);
+  return items.join(' &nbsp;&nbsp;•&nbsp;&nbsp; ');
+}
+function lobbyHTML(tab) {
+  const R = ROOMS[tab];
+  const rows = R.list.map((r, i) => ({ r, i })).filter(({ r }) => curHall === 'all' || r[2] === curHall || r[2] === 'all');
+  return `<div class="panel">
+    <div class="lobby-head"><h2 class="gold-text">${R.title}</h2>
+      <div class="filters">${[['all', 'Tất cả'], ['x250', 'x250'], ['x500', 'x500'], ['x1000', 'x1000']].map(([k, l]) => `<button data-mf="${k}" class="${(window.multFilter || 'all') === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <div class="room-wrap"><table class="rooms">
+      <thead><tr><th>TÊN PHÒNG</th><th>MỨC XU TỐI THIỂU / TỐI ĐA</th><th>NGƯỜI CHƠI</th><th>HỆ SỐ NHÂN</th><th>TRẠNG THÁI BOSS</th><th></th></tr></thead>
+      <tbody>${rows.filter(({ r }) => !window.multFilter || window.multFilter === 'all' || r[5] === window.multFilter).map(({ r, i }) => {
+        const st = roomState[tab + i];
+        return `<tr><td><div class="rname"><span class="ic">${r[0]}</span><div>${r[1]}<small>Phòng #${(tab.charCodeAt(0) * 7 + i * 13) % 900 + 100}</small></div></div></td>
+        <td>${fmt(r[3])} – ${fmt(r[4])}</td><td class="ppl">● ${st.ppl}</td><td><span class="mult mx${r[5].slice(1)}">${r[5]}</span></td>
+        <td>${st.boss ? '<span class="bstat live">🔴 Boss đang xuất hiện</span>' : `<span class="bstat wait">⏳ Boss ra sau ${Math.floor(rnd(1, 14))} phút</span>`}</td>
+        <td><button class="btn-gold" style="padding:8px 16px;font-size:12px" onclick="openRoom('${tab}',${i})">VÀO PHÒNG</button></td></tr>`;
+      }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:30px">Không có phòng phù hợp trong sảnh này.</td></tr>'}</tbody>
+    </table></div></div>`;
+}
+function vipHTML() {
+  return `<div class="panel"><div class="lobby-head"><h2 class="gold-text">👑 CÂU LẠC BỘ VIP</h2></div><div class="vip-wrap">
+    <div class="vip-levels">${['🥉 VIP 1', '🥈 VIP 2', '🥇 VIP 3', '💎 VIP 4', '👑 VIP 5'].map((v, i) => `<div class="vip-lv ${i === 2 ? 'cur' : ''}"><div class="big">${v.split(' ')[0]}</div><b>${v.slice(3)}</b><div style="font-size:11px;color:var(--muted);margin-top:4px">Thưởng ngày ${fmt((i + 1) * 20000)} xu</div></div>`).join('')}</div>
+    <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span>Tiến độ lên VIP 4</span><b style="color:var(--gold)">42%</b></div><div class="prog"><i></i></div></div>
+    <div class="ev-card"><span class="art">🎁</span><div><b>Quà VIP hằng tuần</b><small style="color:var(--muted)">Nhận 200,000 xu ảo mỗi thứ Hai</small></div><button class="btn-gold" onclick="toast('👑 Quà VIP sẽ mở vào thứ Hai')">NHẬN</button></div>
+  </div></div>`;
+}
+function eventHTML() {
+  return `<div class="panel"><div class="lobby-head"><h2 class="gold-text">🎉 SỰ KIỆN ĐANG DIỄN RA</h2></div><div class="ev-wrap">
+    ${[['🐉', 'Đại Tiệc Săn Boss', 'Hạ Boss nhận thưởng x1000 xu ảo', 'fish'], ['🧧', 'Lì Xì Tết Đại Dương', 'Mỗi ngày mở 1 bao lì xì tới 88,888 xu', null], ['🏆', 'Đua Top Thợ Săn', 'Top 10 tuần nhận danh hiệu & khung avatar', 'fish'], ['🏺', 'Hũ Vàng Nhân Đôi', 'Cuối tuần nổ hũ thưởng gấp đôi', 'slot']]
+      .map(([a, t, d, tab]) => `<div class="ev-card"><span class="art">${a}</span><div><b>${t}</b><small style="color:var(--muted)">${d}</small></div><button class="btn-gold" onclick="${tab ? `goTab('${tab}')` : 'dailyGift()'}">${tab ? 'THAM GIA' : 'MỞ LÌ XÌ'}</button></div>`).join('')}
+  </div></div>`;
+}
+function render() {
+  const c = $('#center');
+  if (curTab === 'home') { c.innerHTML = homeHTML(); $('#honorText').innerHTML = honorText(); }
+  else if (ROOMS[curTab]) c.innerHTML = lobbyHTML(curTab);
+  else if (curTab === 'vip') c.innerHTML = vipHTML();
+  else c.innerHTML = eventHTML();
+  $('#homeLower').style.display = curTab === 'home' ? '' : 'none';
+  c.querySelectorAll('[data-mf]').forEach((b) => b.onclick = () => { window.multFilter = b.dataset.mf; render(); });
+}
+function goTab(t) {
+  curTab = t;
+  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === t));
+  render();
+  if (t !== 'home') document.querySelector('.grid3').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+document.querySelectorAll('.tab').forEach((b) => b.onclick = () => goTab(b.dataset.tab));
+document.querySelectorAll('#halls li').forEach((li) => li.onclick = () => {
+  document.querySelectorAll('#halls li').forEach((x) => x.classList.remove('on')); li.classList.add('on');
+  curHall = li.dataset.hall; if (!ROOMS[curTab]) curTab = 'fish', goTab('fish'); else render();
+});
+render();
+
+/* ================= PHIẾU CHỌN & MODAL ================= */
+let pending = null, chosen = 0;
+function openRoom(tab, i) {
+  const r = ROOMS[tab].list[i];
+  pending = { tab, i, r };
+  $('#ticketPanel').style.display = '';
+  $('#ticketBody').innerHTML = `<div class="row"><span>Phòng</span><b>${r[0]} ${r[1]}</b></div><div class="row"><span>Sảnh</span><b>${ROOMS[tab].title.slice(3)}</b></div>
+    <div class="row"><span>Mức xu</span><b>${fmt(r[3])} – ${fmt(r[4])}</b></div><div class="row"><span>Hệ số nhân</span><b>${r[5]}</b></div><div class="row"><span>Xu mang vào</span><b id="tAmt">—</b></div>
+    <div class="stamp">⏳ CHỜ XÁC NHẬN</div>`;
+  $('#mRoom').innerHTML = `<span class="ic">${r[0]}</span><div><b>${r[1]}</b><br><small>Mức xu ${fmt(r[3])} – ${fmt(r[4])} · ${r[5]}</small></div>`;
+  chosen = 0; updAmt(); document.querySelectorAll('.chip').forEach((c) => c.classList.remove('on'));
+  $('#modal').classList.add('show');
+}
+function closeModal() { $('#modal').classList.remove('show'); }
+function updAmt() { $('#mAmt').textContent = fmt(chosen); const t = $('#tAmt'); if (t) t.textContent = chosen ? fmt(chosen) + ' xu' : '—'; }
+document.querySelectorAll('.chip').forEach((c) => c.onclick = () => {
+  document.querySelectorAll('.chip').forEach((x) => x.classList.remove('on')); c.classList.add('on');
+  const max = pending ? Math.min(balance, pending.r[4]) : balance;
+  chosen = c.dataset.v === 'max' ? max : Math.min(+c.dataset.v, balance);
+  SoundManager.resume(); SoundManager.playCoin(); updAmt();
+});
+$('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
+$('#confirmBtn').onclick = () => {
+  if (!pending) return;
+  if (!chosen) return toast('Vui lòng chọn mức xu mang vào phòng');
+  if (chosen > balance) return toast('Số dư xu ảo không đủ');
+  setBal(balance - chosen);
+  const st = document.querySelector('#ticketBody .stamp'); if (st) st.textContent = '✅ ĐÃ VÀO PHÒNG';
+  closeModal(); startGame(pending.r, chosen);
+};
+
+/* ================= GAME BẮN CÁ ================= */
+const cv = $('#cv'), g = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, running = false, last = 0, G = null;
+function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0); }
+window.addEventListener('resize', () => running && resize());
+const FISH = [
+  { e: '🐟', s: 34, hp: 1, m: 2, sp: 90 }, { e: '🐠', s: 38, hp: 1, m: 3, sp: 80 }, { e: '🐡', s: 44, hp: 2, m: 5, sp: 60 },
+  { e: '🦑', s: 52, hp: 3, m: 8, sp: 70 }, { e: '🐢', s: 58, hp: 4, m: 12, sp: 45 }, { e: '🦀', s: 46, hp: 3, m: 10, sp: 50 },
+  { e: '🐬', s: 70, hp: 6, m: 20, sp: 85 }, { e: '🐋', s: 92, hp: 10, m: 40, sp: 40 },
+];
+const BOSS = [{ e: '🐉', name: 'RỒNG VÀNG', s: 190, hp: 60, m: 1000 }, { e: '🦈', name: 'CÁ MẬP KIM CƯƠNG', s: 170, hp: 45, m: 500 }, { e: '🐙', name: 'BẠCH TUỘC KHỔNG LỒ', s: 170, hp: 35, m: 250 }];
+const BETS = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+
+function startGame(room, coins) {
+  G = { room, coins, bet: 0, fish: [], bullets: [], nets: [], parts: [], floats: [], spawnT: 0, bossT: rnd(12, 18), angle: -Math.PI / 2, aim: null, holding: false, fireT: 0, boss: null, t: 0, rays: Array.from({ length: 6 }, () => ({ x: Math.random(), w: rnd(40, 120), s: rnd(0.2, 0.5) })) };
+  const maxBet = BETS.filter((b) => b >= room[3] && b <= room[4]);
+  G.betList = maxBet.length ? maxBet : [room[3]];
+  G.bet = G.betList[0];
+  $('#gRoom').textContent = room[0] + ' ' + room[1] + ' · ' + room[5];
+  $('#game').classList.add('show'); document.body.style.overflow = 'hidden';
+  resize(); updHUD();
+  for (let i = 0; i < 10; i++) spawnFish(true);
+  running = true; last = performance.now(); requestAnimationFrame(loop);
+  SoundManager.resume(); SoundManager.playBGM();
+}
+function leaveGame() {
+  running = false; $('#game').classList.remove('show'); document.body.style.overflow = '';
+  if (G) { setBal(balance + G.coins); toast(`💰 Đã cộng trả ${fmt(G.coins)} xu về tài khoản`); }
+  const st = document.querySelector('#ticketBody .stamp'); if (st) st.textContent = '🏁 ĐÃ RỜI PHÒNG';
+  G = null;
+}
+function changeBet(d) { if (!G) return; const i = G.betList.indexOf(G.bet); G.bet = G.betList[Math.max(0, Math.min(G.betList.length - 1, i + d))]; SoundManager.playCoin(); updHUD(); }
+function updHUD() { $('#gCoins').textContent = fmt(G.coins); $('#gBet').textContent = fmt(G.bet); }
+
+function spawnFish(anywhere) {
+  const f = pick(FISH.slice(0, 4 + Math.floor(Math.random() * 4)));
+  const left = Math.random() < 0.5, y = rnd(H * 0.12, H * 0.75);
+  G.fish.push({ ...f, x: anywhere ? rnd(0, W) : left ? -f.s : W + f.s, y, vx: (left ? 1 : -1) * f.sp * rnd(0.7, 1.2), wob: rnd(0, 6), hpNow: f.hp, hit: 0, boss: false });
+}
+function spawnBoss() {
+  const b = pick(BOSS), left = Math.random() < 0.5;
+  const f = { e: b.e, name: b.name, s: b.s, hp: b.hp, hpNow: b.hp, m: b.m, x: left ? -b.s : W + b.s, y: H * 0.42, vx: (left ? 1 : -1) * 38, wob: 0, hit: 0, boss: true };
+  G.fish.push(f); G.boss = f;
+  SoundManager.playBossAlert();
+  const fr = $('#aFrame'), tx = $('#aText');
+  fr.classList.remove('on'); tx.classList.remove('on'); void fr.offsetWidth;
+  fr.classList.add('on'); tx.classList.add('on');
+  setTimeout(() => { fr.classList.remove('on'); tx.classList.remove('on'); }, 1800);
+}
+function cannonPos() { return { x: W / 2, y: H - 40 }; }
+function fire() {
+  if (G.coins < G.bet) { if (!G.warned) { toast('Hết xu trong phòng! Hạ mức bắn hoặc quay về sảnh.'); G.warned = true; } return; }
+  G.warned = false; G.coins -= G.bet; updHUD();
+  const c = cannonPos(), sp = 720;
+  G.bullets.push({ x: c.x + Math.cos(G.angle) * 50, y: c.y + Math.sin(G.angle) * 50, vx: Math.cos(G.angle) * sp, vy: Math.sin(G.angle) * sp, life: 2.4, bet: G.bet });
+  for (let i = 0; i < 8; i++) G.parts.push({ x: c.x + Math.cos(G.angle) * 56, y: c.y + Math.sin(G.angle) * 56, vx: Math.cos(G.angle + rnd(-0.5, 0.5)) * rnd(100, 300), vy: Math.sin(G.angle + rnd(-0.5, 0.5)) * rnd(100, 300), l: 0.25, ml: 0.25, c: '#ffe27a', r: 3 });
+  SoundManager.playShoot();
+}
+function aimAt(x, y) { const c = cannonPos(); let a = Math.atan2(y - c.y, x - c.x); if (a > -0.08) a = a > Math.PI / 2 ? -Math.PI + 0.08 : -0.08; G.angle = a; }
+function ptr(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+cv.addEventListener('pointerdown', (e) => { if (!G) return; SoundManager.resume(); const p = ptr(e); G.aim = p; aimAt(p.x, p.y); G.holding = true; G.fireT = 0; fire(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
+cv.addEventListener('pointermove', (e) => { if (!G) return; const p = ptr(e); G.aim = p; aimAt(p.x, p.y); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => cv.addEventListener(ev, () => { if (G) G.holding = false; }));
+
+function burstCoins(x, y, n, reward) {
+  for (let i = 0; i < n; i++) G.parts.push({ x, y, vx: rnd(-220, 220), vy: rnd(-320, -80), l: 1, ml: 1, c: '#ffd25a', r: rnd(4, 7), coin: true, g: 520 });
+  G.floats.push({ x, y, t: 1.3, txt: '+' + fmt(reward), big: reward >= G.bet * 50 });
+}
+function loop(now) {
+  if (!running) return;
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; G.t += dt;
+  // logic
+  G.spawnT -= dt; if (G.spawnT <= 0 && G.fish.length < 22) { spawnFish(false); G.spawnT = rnd(0.35, 0.9); }
+  if (!G.boss) { G.bossT -= dt; if (G.bossT <= 0) { spawnBoss(); G.bossT = rnd(35, 50); } }
+  if (G.holding) { G.fireT += dt; if (G.fireT > 0.2) { G.fireT = 0; fire(); } }
+  for (const f of G.fish) { f.x += f.vx * dt; f.wob += dt * 2; f.y += Math.sin(f.wob) * (f.boss ? 14 : 22) * dt; f.hit = Math.max(0, f.hit - dt); }
+  G.fish = G.fish.filter((f) => { const out = f.x < -f.s * 1.6 || f.x > W + f.s * 1.6; if (out && f === G.boss) G.boss = null; return !out && !f.dead; });
+  for (const b of G.bullets) {
+    b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+    if (b.x < 8 || b.x > W - 8) { b.vx *= -1; b.x = Math.max(8, Math.min(W - 8, b.x)); }
+    if (b.y < 8) { b.vy *= -1; b.y = 8; }
+    for (const f of G.fish) {
+      if (Math.hypot(f.x - b.x, f.y - b.y) < f.s * 0.45 + 8) {
+        b.dead = true; f.hit = 0.12; G.nets.push({ x: b.x, y: b.y, t: 0.45 });
+        SoundManager.playHit();
+        // xác suất hạ cá
+        const chance = f.boss ? 1 / (f.hp * 1.6) : 1 / (f.hp * 1.25);
+        f.hpNow--;
+        if (f.hpNow <= 0 || Math.random() < chance) {
+          f.dead = true; const reward = b.bet * f.m; G.coins += reward; updHUD();
+          burstCoins(f.x, f.y, f.boss ? 60 : Math.min(18, 4 + f.m / 2), reward);
+          if (f.boss) { SoundManager.playJackpot(); G.boss = null; G.floats.push({ x: W / 2, y: H * 0.35, t: 2.4, txt: '🎉 HẠ ' + f.name + ' x' + f.m + '!', big: true, center: true }); jp += reward; }
+          else if (f.m >= 20) SoundManager.playJackpot(); else SoundManager.playCoin();
+          if (f.hpNow <= 0 && !f.boss) {}
+        }
+        break;
+      }
+    }
+  }
+  G.bullets = G.bullets.filter((b) => !b.dead && b.life > 0);
+  G.nets.forEach((n) => (n.t -= dt)); G.nets = G.nets.filter((n) => n.t > 0);
+  for (const p of G.parts) { p.x += p.vx * dt; p.y += p.vy * dt; if (p.g) p.vy += p.g * dt; p.l -= dt; if (p.coin) { const c = cannonPos(); if (p.l < 0.5) { p.x += (c.x - p.x) * dt * 6; p.y += (c.y - p.y) * dt * 6; } } }
+  G.parts = G.parts.filter((p) => p.l > 0);
+  G.floats.forEach((f) => (f.t -= dt)); G.floats = G.floats.filter((f) => f.t > 0);
+  draw();
+  requestAnimationFrame(loop);
+}
+function draw() {
+  // nền biển
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0a4fb8'); bg.addColorStop(0.55, '#06307a'); bg.addColorStop(1, '#021540');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (const r of G.rays) { const x = (r.x * W + Math.sin(G.t * r.s) * 60); const gr = g.createLinearGradient(x, 0, x + 80, H); gr.addColorStop(0, 'rgba(120,200,255,.16)'); gr.addColorStop(1, 'rgba(120,200,255,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + r.w, 0); g.lineTo(x + r.w + 140, H); g.lineTo(x + 100, H); g.fill(); }
+  g.restore();
+  // đáy cát & san hô
+  g.fillStyle = '#c9a25a33'; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 40) g.lineTo(x, H - 26 - Math.sin(x * 0.02) * 10); g.lineTo(W, H); g.fill();
+  g.font = '34px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let i = 0; i < 8; i++) { g.globalAlpha = 0.7; g.fillText(i % 3 === 0 ? '🪸' : i % 3 === 1 ? '🌿' : '🐚', (i + 0.5) * W / 8, H - 24); }
+  g.globalAlpha = 1;
+  // bong bóng
+  g.strokeStyle = 'rgba(255,255,255,.35)';
+  for (let i = 0; i < 18; i++) { const x = (i * 97 % W), y = H - ((G.t * 40 + i * 83) % H); g.beginPath(); g.arc(x + Math.sin(G.t + i) * 8, y, 2 + (i % 4), 0, Math.PI * 2); g.stroke(); }
+  // cá
+  for (const f of G.fish) {
+    g.save(); g.translate(f.x, f.y);
+    if (f.vx > 0) g.scale(-1, 1); // emoji hướng trái
+    if (f.boss) { g.shadowColor = '#ffd25a'; g.shadowBlur = 40; }
+    g.font = f.s + 'px serif'; g.globalAlpha = 1;
+    g.rotate(Math.sin(f.wob) * 0.08);
+    g.fillText(f.e, 0, 0);
+    if (f.hit > 0) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,60,60,.55)'; g.fillRect(-f.s, -f.s, f.s * 2, f.s * 2); }
+    g.restore();
+    if (f.boss) {
+      const w = 160; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(f.x - w / 2, f.y - f.s * 0.62, w, 10);
+      g.fillStyle = '#ff4b4b'; g.fillRect(f.x - w / 2, f.y - f.s * 0.62, w * Math.max(0, f.hpNow / f.hp), 10);
+      g.font = 'bold 14px sans-serif'; g.fillStyle = '#ffd25a'; g.fillText(f.name + ' · x' + f.m, f.x, f.y - f.s * 0.62 - 12);
+    }
+  }
+  // lưới
+  for (const n of G.nets) {
+    const k = 1 - n.t / 0.45, r = 18 + k * 40;
+    g.save(); g.translate(n.x, n.y); g.globalAlpha = 1 - k; g.strokeStyle = '#ffe27a'; g.lineWidth = 2;
+    g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke();
+    for (let a = 0; a < 6; a++) { g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a * Math.PI / 3) * r, Math.sin(a * Math.PI / 3) * r); g.stroke(); }
+    g.beginPath(); g.arc(0, 0, r * 0.55, 0, Math.PI * 2); g.stroke();
+    g.restore();
+  }
+  // đạn
+  for (const b of G.bullets) {
+    g.save(); g.translate(b.x, b.y); g.rotate(Math.atan2(b.vy, b.vx));
+    const gr = g.createLinearGradient(-30, 0, 10, 0); gr.addColorStop(0, 'rgba(255,210,90,0)'); gr.addColorStop(1, 'rgba(255,230,140,.9)');
+    g.fillStyle = gr; g.fillRect(-30, -3, 36, 6);
+    g.fillStyle = '#fff6c2'; g.shadowColor = '#ffd25a'; g.shadowBlur = 14; g.beginPath(); g.ellipse(4, 0, 9, 5, 0, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  // hạt
+  for (const p of G.parts) {
+    g.globalAlpha = Math.max(0, p.l / p.ml);
+    if (p.coin) { const gr = g.createRadialGradient(p.x - 2, p.y - 2, 1, p.x, p.y, p.r); gr.addColorStop(0, '#fff6c2'); gr.addColorStop(1, '#c07c00'); g.fillStyle = gr; }
+    else g.fillStyle = p.c;
+    g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill();
+  }
+  g.globalAlpha = 1;
+  // pháo
+  const c = cannonPos();
+  g.save(); g.translate(c.x, c.y);
+  g.fillStyle = '#0b2a7a'; g.strokeStyle = '#ffd25a'; g.lineWidth = 3;
+  g.beginPath(); g.arc(0, 18, 58, Math.PI, 0); g.fill(); g.stroke();
+  g.rotate(G.angle + Math.PI / 2);
+  const bar = g.createLinearGradient(-14, 0, 14, 0); bar.addColorStop(0, '#b06a00'); bar.addColorStop(0.5, '#fff2b3'); bar.addColorStop(1, '#b06a00');
+  g.fillStyle = bar; g.beginPath(); g.roundRect ? g.roundRect(-14, -64, 28, 64, 8) : g.rect(-14, -64, 28, 64); g.fill();
+  g.fillStyle = '#ffd25a'; g.fillRect(-18, -68, 36, 10);
+  g.beginPath(); g.arc(0, 0, 26, 0, Math.PI * 2); const hub = g.createRadialGradient(-6, -6, 2, 0, 0, 26); hub.addColorStop(0, '#fff6c2'); hub.addColorStop(1, '#c07c00'); g.fillStyle = hub; g.fill();
+  g.restore();
+  // chữ nổi
+  for (const f of G.floats) {
+    const k = f.t; g.globalAlpha = Math.min(1, k);
+    g.font = (f.center ? 'bold 40px ' : f.big ? 'bold 28px ' : 'bold 20px ') + 'Impact, sans-serif';
+    g.lineWidth = 5; g.strokeStyle = '#3b1d00'; g.fillStyle = '#ffd25a';
+    const y = f.center ? f.y : f.y - (1.3 - k) * 50;
+    g.strokeText(f.txt, f.x, y); g.fillText(f.txt, f.x, y);
+  }
+  g.globalAlpha = 1;
+  // ngắm
+  if (G.aim && !('ontouchstart' in window)) { g.strokeStyle = 'rgba(255,230,140,.7)'; g.lineWidth = 1.5; g.beginPath(); g.arc(G.aim.x, G.aim.y, 14, 0, Math.PI * 2); g.moveTo(G.aim.x - 20, G.aim.y); g.lineTo(G.aim.x + 20, G.aim.y); g.moveTo(G.aim.x, G.aim.y - 20); g.lineTo(G.aim.x, G.aim.y + 20); g.stroke(); }
+}
+
+/* ================= MÃ QR TRANG TRÍ ================= */
+(function qr() {
+  const c = $('#qr'), x = c.getContext('2d'), n = 25, s = 112 / n;
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 112, 112); x.fillStyle = '#0a2266';
+  let seed = 170076; const r = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (r() < 0.48) x.fillRect(i * s, j * s, s, s);
+  const finder = (a, b) => { x.fillStyle = '#fff'; x.fillRect(a * s, b * s, 7 * s, 7 * s); x.fillStyle = '#0a2266'; x.fillRect(a * s, b * s, 7 * s, 7 * s); x.fillStyle = '#fff'; x.fillRect((a + 1) * s, (b + 1) * s, 5 * s, 5 * s); x.fillStyle = '#0a2266'; x.fillRect((a + 2) * s, (b + 2) * s, 3 * s, 3 * s); };
+  finder(0, 0); finder(n - 7, 0); finder(0, n - 7);
+  x.fillStyle = '#ffd25a'; x.beginPath(); x.arc(56, 56, 11, 0, Math.PI * 2); x.fill(); x.font = '14px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🔱', 56, 57);
+})();
+</script>
+</body>
+</html>
