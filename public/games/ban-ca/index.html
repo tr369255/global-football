@@ -1300,7 +1300,7 @@
     recoilDist: 10, recoilTime: 0.10,                 // giật nòng 10px, đàn hồi trong 0.1s
     sparkRate: 70,                                    // hạt sáng đuôi đạn / giây / viên
     netW: 150, netTime: 0.15, netFrom: 0.2, netTo: 1.0,
-    expTime: 0.35, expFrom: 0.3, expTo: 1.2, expSpin: 0.6,
+    expTime: 0.45, expFrom: 0.35, expTo: 1.4, expSpin: 0.6,
     shakeTime: 0.15, shakeBig: 6, shakeBoss: 10,
   };
 
@@ -2021,7 +2021,7 @@
     state.explosions.push({
       x: cx, y: cy, t: 0,
       rot: rand(-0.4, 0.4), spin: (Math.random() < 0.5 ? -1 : 1) * FX.expSpin,
-      size: clamp(Math.max(f.w, f.h) * (big ? 2.3 : 2.0), 190, 640),
+      size: clamp(Math.max(f.w, f.h) * (big ? 2.8 : 2.4), 240, 800),
     });
     if (big || medium) state.shake = { t: FX.shakeTime, dur: FX.shakeTime, mag: big ? FX.shakeBoss : FX.shakeBig };
     spawnCoinBurst(cx, cy, f.reward, killer);
@@ -2718,7 +2718,7 @@
     if (bimg) {
       const ratio = bimg.naturalHeight / bimg.naturalWidth;
       for (const b of state.bullets) {
-        const w = b.r * 4.6;
+        const w = b.r * 6.4;
         const h = w * ratio;
         ctx.save();
         ctx.translate(b.x, b.y);
