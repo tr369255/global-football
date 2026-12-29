@@ -197,6 +197,12 @@
     transition: background 0.12s ease, color 0.12s ease;
   }
   .lvl-btn:hover { background: #ffcd55; color: #1b1200; }
+  .gun-swap {
+    height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25);
+    background: linear-gradient(180deg, #ff9a3d, #e0452b); color: #fff; font-weight: 900; font-size: 14px;
+    cursor: pointer; white-space: nowrap; box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+  }
+  .gun-swap:active { transform: scale(0.94); }
   .lvl-btn:active { transform: scale(0.92); }
   .lvl-btn:focus-visible { outline: 2px solid #54e0e8; outline-offset: 2px; }
   .lvl-view {
@@ -707,7 +713,7 @@
       <div class="hint" id="hint">
         <span>Di chuột để ngắm</span><i></i>
         <span>Giữ chuột để bắn</span><i></i>
-        <span>Phím 1 Nhắm · 2 Tự động · 3 Đóng băng</span>
+        <span>Phím 1 Nhắm · 2 Tự động · 3 Đóng băng · G Đổi súng</span>
       </div>
 
       <div class="skillbar" role="group" aria-label="Ba chế độ của P1">
@@ -1469,6 +1475,7 @@
           '<span class="barrels" data-barrels title="Số nòng súng theo cấp">' +
             '<i class="on"></i><i></i><i></i>' +
           '</span>' +
+          (p.isBot ? '' : '<button class="gun-swap" type="button" data-act="swap-gun" title="Đổi nòng súng (phím G)">🔫 Đổi súng</button>') +
           botActions +
         '</div>';
       hudEl.appendChild(el);
@@ -1493,6 +1500,7 @@
         if (act === 'lvl-down') changeLevel(p, -1);
         else if (act === 'lvl-up') changeLevel(p, 1);
         else if (act === 'auto') toggleAuto(p);
+        else if (act === 'swap-gun') swapGun(p);
         else if (act === 'rescue') {
           p.coins += 200;
           p.stats.rescue += 1;
@@ -1526,6 +1534,27 @@
     p.level = next;
     Sfx.ui();
     syncPanel(p);
+  }
+
+  // Đổi nòng súng ngay trong ván: P1 lấy nòng kế tiếp, bot đang giữ nòng đó nhận lại nòng cũ
+  function applySkin(pl, sk) {
+    pl.cannon = sk.cannon; pl.baseAngle = sk.baseAngle; pl.drawW = sk.drawW;
+    pl.bullet = sk.bullet; pl.bulletRgb = sk.bulletRgb;
+  }
+  function swapGun(p) {
+    const cur = CANNON_SKINS.findIndex((k) => k.cannon === p.cannon);
+    const nextIdx = (cur + 1) % CANNON_SKINS.length;
+    const next = CANNON_SKINS[nextIdx];
+    const other = players.find((o) => o !== p && o.cannon === next.cannon);
+    if (other && cur >= 0) applySkin(other, CANNON_SKINS[cur]);
+    applySkin(p, next);
+    try { localStorage.setItem('banca_skin', String(nextIdx)); } catch (err) {}
+    Sfx.ui();
+    for (let i = 0; i < 26; i++) {
+      const a = Math.random() * Math.PI * 2, sp = rand(80, 260);
+      state.particles && state.particles.push({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.6, max: 0.6, size: rand(2, 4), color: next.bullet, g: 0, drag: 4 });
+    }
+    addFloater(p.x + 90, p.y - 96, 'ĐỔI SÚNG!', next.bullet, 18, 'bold', 1.0);
   }
 
   function toggleAuto(p) {
@@ -3351,6 +3380,7 @@
     if (e.key === '1') onSkillClick('lock');
     else if (e.key === '2') onSkillClick('autofire');
     else if (e.key === '3') onSkillClick('freeze');
+    else if (e.key === 'g' || e.key === 'G') swapGun(players[0]);
     else if (e.key === 'm' || e.key === 'M') soundBtn.click();
   });
 

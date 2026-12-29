@@ -48,8 +48,12 @@ export function NavGate({ children }: { children: React.ReactNode }) {
 }
 
 /** Danh sách mục menu cho header (bỏ mục ẩn). */
-export function NavLinks({ className, lockedClassName, onClick, liveDot }: { className: (active: boolean) => string; lockedClassName: string; onClick?: () => void; liveDot?: boolean }) {
-  const items = useNav();
+/** Ba mục trò chơi luôn hiện riêng ngoài thanh menu; các mục còn lại gom vào 1 mục "Danh mục". */
+export const GAME_HREFS = ["/baccarat", "/ban-ca", "/quay-hu"];
+export const isGame = (href: string) => GAME_HREFS.includes(href);
+
+export function NavLinks({ className, lockedClassName, onClick, liveDot, filter }: { className: (active: boolean) => string; lockedClassName: string; onClick?: () => void; liveDot?: boolean; filter?: (m: NavItem) => boolean }) {
+  const items = useNav().filter((m) => (filter ? filter(m) : true));
   const path = usePathname() || "/";
   return (
     <>
