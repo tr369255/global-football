@@ -48,7 +48,6 @@ header{position:relative;z-index:30}
 .balance{display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,#123c9e,#0a2a78);border:1.5px solid #ffcf3f;border-radius:999px;padding:4px 4px 4px 14px;font-weight:900;color:#fff}
 .balance b{font-size:16px;font-variant-numeric:tabular-nums}
 .nap{background:linear-gradient(180deg,#fff1a0,#ffcf3f 45%,#f5a30f);color:#4a2200;font-weight:900;border-radius:999px;padding:6px 12px;font-size:13px;box-shadow:inset 0 1px 0 #fff}
-.rut{background:linear-gradient(180deg,#d8f4ff,#76cfff 55%,#39a9ef);color:#073b69;font-weight:900;border-radius:999px;padding:6px 12px;font-size:13px;box-shadow:inset 0 1px 0 #fff}
 .hbtn{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #c7dbff;color:#0a2f8f;font-weight:700;font-size:13px;border-radius:10px;padding:8px 12px;position:relative;box-shadow:0 2px 6px rgba(13,71,201,.1)}
 .hbtn:hover{border-color:#1565ff}
 .hbtn .dot{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;display:grid;place-items:center;font-weight:800;border:2px solid #fff}
@@ -324,7 +323,7 @@ footer{margin-top:30px;background:linear-gradient(180deg,#0a2f8f,#061d5e);border
       </div>
       <div class="user-box">
         <div class="uchip"><span class="avatar">🧜</span><div><b>Ngư Dân Vàng</b><small><span class="vip">VIP 6</span>Thành viên</small></div></div>
-        <div class="balance"><b id="bal">1,250,000</b> Xu <button class="nap" onclick="openNap()">+ NẠP</button><button class="rut" onclick="openRut()">− RÚT</button></div>
+        <div class="balance"><b id="bal">1,250,000</b> Xu <button class="nap" onclick="openNap()">+ NẠP</button></div>
         <button class="hbtn" onclick="openGift()">🎁 <span class="t">Đổi Quà</span></button>
         <button class="hbtn" onclick="openHistory()">🕘 <span class="t">Lịch Sử</span></button>
         <button class="hbtn" onclick="openNotice()">🔔 <span class="t">Thông Báo</span><span class="dot" id="noticeDot">3</span></button>
@@ -594,9 +593,6 @@ function openNap() {
   openModal('+ NẠP XU ẢO', `<div class="soon-pop"><div class="big">🪙</div><h3 class="gold-text">Nhận xu ảo miễn phí</h3>
     <p>Xu ảo chỉ dùng để giải trí trong Ocean Arena, không mua bán và không quy đổi ra tiền thật.</p>
     <button class="btn-gold wide" onclick="claimNap()">NHẬN 100,000 XU</button></div>`);
-}
-function openRut() {
-  popInfo('🏦', 'RÚT TIỀN', 'Tính năng rút tiền đang được phát triển. Xu trong Ocean Arena hiện là xu ảo, không quy đổi ra tiền thật.');
 }
 function claimNap() {
   if (napTaken >= 3) { closeModal(); return toast('Bạn đã nhận đủ 3 lần hôm nay, quay lại vào ngày mai nhé!'); }
