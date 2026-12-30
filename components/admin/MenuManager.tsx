@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, Eye, EyeOff, Lock, LockOpen, Pencil, Plus, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, Lock, LockOpen, Pencil, Plus, Trash2 } from "lucide-react";
 import { Panel } from "@/components/AdminShell";
 import type { NavItem } from "@/lib/nav";
 
@@ -13,13 +13,22 @@ const PAGES = [
   ["/bongda", "Livescore"], ["/wallet", "Ví của tôi"], ["/favorites", "Yêu thích"], ["/search", "Tìm kiếm"], ["/profile", "Tài khoản"],
 ];
 
-export default function MenuManager({ canEdit }: { canEdit: boolean }) {
+/** Gợi ý thêm trang (registry + trang tự tạo) truyền từ Quản lý giao diện. */
+export type PageOption = [string, string];
+
+export default function MenuManager({ canEdit, pages: extraPages = [], onChange }: { canEdit: boolean; pages?: PageOption[]; onChange?: () => void }) {
   const [items, setItems] = useState<NavItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [label, setLabel] = useState("");
   const [href, setHref] = useState("");
-  const [edit, setEdit] = useState<{ id: number; label: string; href: string } | null>(null);
+  const [icon, setIcon] = useState("");
+  const [newTab, setNewTab] = useState(false);
+  const [edit, setEdit] = useState<{ id: number; label: string; href: string; icon: string; newTab: boolean } | null>(null);
+  const [drag, setDrag] = useState<number | null>(null);
+  const changed = useRef(onChange);
+  useEffect(() => { changed.current = onChange; }, [onChange]);
+  const allPages: PageOption[] = [...PAGES.map(([h, l]) => [h, l] as PageOption), ...extraPages.filter(([h]) => !PAGES.some(([x]) => x === h))];
   const [busy, setBusy] = useState(false);
 
   const call = useCallback(async (method: string, body?: unknown, query = "") => {
@@ -29,6 +38,7 @@ export default function MenuManager({ canEdit }: { canEdit: boolean }) {
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { setMsg({ ok: false, text: d.message || "Có lỗi xảy ra." }); return false; }
       if (Array.isArray(d.items)) setItems(d.items);
+      if (method !== "GET") changed.current?.();
       return true;
     } finally {
       setBusy(false);
@@ -36,11 +46,12 @@ export default function MenuManager({ canEdit }: { canEdit: boolean }) {
     }
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { call("GET"); }, [call]);
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (await call("POST", { label, href })) { setMsg({ ok: true, text: `Đã thêm mục “${label}”.` }); setLabel(""); setHref(""); }
+    if (await call("POST", { label, href, icon, newTab })) { setMsg({ ok: true, text: `Đã thêm mục “${label}”.` }); setLabel(""); setHref(""); setIcon(""); setNewTab(false); }
   };
   const patch = async (body: Record<string, unknown>, done: string) => { if (await call("PATCH", body)) setMsg({ ok: true, text: done }); };
   const remove = async (it: NavItem) => {
@@ -49,7 +60,15 @@ export default function MenuManager({ canEdit }: { canEdit: boolean }) {
   };
   const saveEdit = async () => {
     if (!edit) return;
-    if (await call("PATCH", { id: edit.id, label: edit.label, href: edit.href })) { setMsg({ ok: true, text: "Đã lưu thay đổi." }); setEdit(null); }
+    if (await call("PATCH", { id: edit.id, label: edit.label, href: edit.href, icon: edit.icon, newTab: edit.newTab })) { setMsg({ ok: true, text: "Đã lưu thay đổi." }); setEdit(null); }
+  };
+  const dropAt = async (to: number) => {
+    if (drag === null || drag === to) { setDrag(null); return; }
+    const a = [...items];
+    a.splice(to, 0, a.splice(drag, 1)[0]);
+    setItems(a);
+    setDrag(null);
+    if (await call("PATCH", { order: a.map((x) => x.id) })) setMsg({ ok: true, text: "Đã sắp xếp lại menu." });
   };
 
   const btn = "flex h-8 items-center gap-1 rounded-md border border-white/10 px-2 text-xs font-bold hover:bg-white/5 disabled:opacity-40";
@@ -62,28 +81,34 @@ export default function MenuManager({ canEdit }: { canEdit: boolean }) {
 
       <Panel title="Thêm mục mới" subtitle="Đường dẫn trong web bắt đầu bằng “/” (ví dụ /news), hoặc liên kết ngoài bắt đầu bằng https://">
         <form onSubmit={add} className="flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1 text-xs text-slate-400">Biểu tượng<input value={icon} onChange={(e) => setIcon(e.target.value)} maxLength={8} placeholder="⚽" className={`${input} w-20 text-center`} /></label>
           <label className="flex flex-col gap-1 text-xs text-slate-400">Tên mục<input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={40} placeholder="Ví dụ: Khuyến mãi" className={`${input} w-56`} /></label>
           <label className="flex flex-col gap-1 text-xs text-slate-400">Đường dẫn<input value={href} onChange={(e) => setHref(e.target.value)} placeholder="/news hoặc https://..." className={`${input} w-72`} list="gf-pages" /></label>
-          <datalist id="gf-pages">{PAGES.map(([h, l]) => <option key={h} value={h}>{l}</option>)}</datalist>
+          <datalist id="gf-pages">{allPages.map(([h, l]) => <option key={h} value={h}>{l}</option>)}</datalist>
+          <label className="flex h-10 items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={newTab} onChange={(e) => setNewTab(e.target.checked)} />Mở tab mới</label>
           <button disabled={!canEdit || busy || !label.trim() || !href.trim()} className="flex h-10 items-center gap-2 rounded-lg bg-emerald-500 px-4 text-sm font-black text-black disabled:opacity-40"><Plus size={16} />Thêm mục</button>
         </form>
       </Panel>
 
-      <Panel title="Danh sách mục menu" subtitle="Mục bị khóa hiện biểu tượng 🔒 và khách không vào được trang đó; mục ẩn không hiện trên menu. Thay đổi áp dụng trong vòng 30 giây.">
+      <Panel title="Danh sách mục menu" subtitle="Kéo ⠿ để sắp xếp. Mục bị khóa hiện 🔒 và khách không vào được trang đó; mục ẩn không hiện trên menu. Áp dụng trong vòng 30 giây.">
         {loading ? <p className="text-sm text-slate-400">Đang tải…</p> : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-sm">
-              <thead><tr className="border-b border-white/10 text-left text-xs text-slate-400"><th className="py-2 pr-2">#</th><th>Tên mục</th><th>Đường dẫn</th><th>Trạng thái</th><th className="text-right">Thao tác</th></tr></thead>
+              <thead><tr className="border-b border-white/10 text-left text-xs text-slate-400"><th className="py-2 pr-2">#</th><th>Biểu tượng</th><th>Tên mục</th><th>Đường dẫn</th><th>Trạng thái</th><th className="text-right">Thao tác</th></tr></thead>
               <tbody>
                 {items.map((it, i) => (
-                  <tr key={it.id} className={`border-b border-white/5 ${it.hidden ? "opacity-60" : ""}`}>
-                    <td className="py-2 pr-2 tabular-nums text-slate-500">{i + 1}</td>
+                  <tr key={it.id} draggable={canEdit && !busy && !edit} onDragStart={() => setDrag(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => dropAt(i)}
+                    className={`border-b border-white/5 ${it.hidden ? "opacity-60" : ""} ${drag === i ? "bg-emerald-500/10" : ""}`}>
+                    <td className="py-2 pr-2 tabular-nums text-slate-500"><span className="flex items-center gap-1">{canEdit && <GripVertical size={14} className="cursor-grab" />}{i + 1}</span></td>
+                    <td className="py-2">{edit?.id === it.id ? <input value={edit.icon} onChange={(e) => setEdit({ ...edit, icon: e.target.value })} maxLength={8} className={`${input} h-8 w-16 text-center`} /> : <span className="text-lg">{it.icon || "—"}</span>}</td>
                     <td className="py-2">
                       {edit?.id === it.id ? <input value={edit.label} onChange={(e) => setEdit({ ...edit, label: e.target.value })} maxLength={40} className={`${input} h-8 w-44`} /> : <span className="font-semibold">{it.label}</span>}
                       {it.builtin && <span className="ml-2 rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-slate-400">mặc định</span>}
                     </td>
                     <td className="py-2 font-mono text-xs text-slate-300">
-                      {edit?.id === it.id ? <input value={edit.href} onChange={(e) => setEdit({ ...edit, href: e.target.value })} className={`${input} h-8 w-64 font-mono`} list="gf-pages" /> : <a href={it.href} target="_blank" rel="noopener noreferrer" className="hover:text-emerald-400">{it.href}</a>}
+                      {edit?.id === it.id ? (
+                        <span className="flex items-center gap-2"><input value={edit.href} onChange={(e) => setEdit({ ...edit, href: e.target.value })} className={`${input} h-8 w-64 font-mono`} list="gf-pages" /><label className="flex items-center gap-1 font-sans text-slate-300"><input type="checkbox" checked={edit.newTab} onChange={(e) => setEdit({ ...edit, newTab: e.target.checked })} />Tab mới</label></span>
+                      ) : <><a href={it.href} target="_blank" rel="noopener noreferrer" className="hover:text-emerald-400">{it.href}</a>{(it.newTab || it.href.startsWith("http")) && <span className="ml-1 text-slate-500">↗</span>}</>}
                     </td>
                     <td className="py-2">
                       <div className="flex gap-1.5">
@@ -99,7 +124,7 @@ export default function MenuManager({ canEdit }: { canEdit: boolean }) {
                             <button onClick={() => setEdit(null)} className={btn}>Hủy</button>
                           </>
                         ) : (
-                          <button disabled={!canEdit || busy} onClick={() => setEdit({ id: it.id, label: it.label, href: it.href })} className={btn}><Pencil size={13} />Sửa</button>
+                          <button disabled={!canEdit || busy} onClick={() => setEdit({ id: it.id, label: it.label, href: it.href, icon: it.icon ?? "", newTab: !!it.newTab })} className={btn}><Pencil size={13} />Sửa</button>
                         )}
                         <button disabled={!canEdit || busy || i === 0} onClick={() => patch({ id: it.id, move: "up" }, "Đã đổi thứ tự.")} className={btn} title="Lên"><ArrowUp size={13} /></button>
                         <button disabled={!canEdit || busy || i === items.length - 1} onClick={() => patch({ id: it.id, move: "down" }, "Đã đổi thứ tự.")} className={btn} title="Xuống"><ArrowDown size={13} /></button>
@@ -110,7 +135,7 @@ export default function MenuManager({ canEdit }: { canEdit: boolean }) {
                     </td>
                   </tr>
                 ))}
-                {!items.length && <tr><td colSpan={5} className="py-6 text-center text-slate-400">Chưa có mục nào.</td></tr>}
+                {!items.length && <tr><td colSpan={6} className="py-6 text-center text-slate-400">Chưa có mục nào.</td></tr>}
               </tbody>
             </table>
           </div>

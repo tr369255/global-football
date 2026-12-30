@@ -4,6 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import { FALLBACK_NAV, lockedFor, type NavItem } from "@/lib/nav";
+import { useSite } from "@/components/site/SiteConfigProvider";
+import { closedPageFor } from "@/lib/site-config";
+import { SITE_PAGES } from "@/lib/site-registry";
 
 const NavCtx = createContext<NavItem[]>(FALLBACK_NAV);
 export const useNav = () => useContext(NavCtx);
@@ -34,7 +37,21 @@ export default function NavProvider({ children }: { children: React.ReactNode })
 /** Thay nội dung trang bằng thông báo khi mục menu chứa trang này đang bị Admin khóa. */
 export function NavGate({ children }: { children: React.ReactNode }) {
   const items = useNav();
+  const cfg = useSite();
   const path = usePathname() || "/";
+  // Trang bị tắt ở Admin › Quản lý giao diện › Trang & module (khu /admin không bao giờ bị khóa)
+  const closed = path.startsWith("/admin") ? null : closedPageFor(path, cfg);
+  if (closed) {
+    const label = SITE_PAGES.find((p) => p.path === closed.label)?.label ?? items.find((i) => i.href === closed.label)?.label ?? closed.label;
+    return (
+      <main className="flex min-h-[70vh] flex-1 flex-col items-center justify-center gap-4 bg-[#0B111E] px-6 text-center text-white">
+        <div className="text-5xl">🚧</div>
+        <h1 className="text-2xl font-black">“{label}” đang tạm đóng</h1>
+        <p className="max-w-md text-slate-400">{closed.message || "Chúng tôi đang bảo trì hoặc tạm ngưng mục này. Vui lòng quay lại sau."}</p>
+        <Link href="/" className="rounded-full bg-[#10B981] px-6 py-3 font-black text-black">Về trang chủ</Link>
+      </main>
+    );
+  }
   const locked = path.startsWith("/admin") ? null : lockedFor(path, items);
   if (!locked) return <>{children}</>;
   return (
@@ -62,17 +79,17 @@ export function NavLinks({ className, lockedClassName, onClick, liveDot, filter 
         if (m.locked)
           return (
             <span key={m.id} className={lockedClassName} title="Đang tạm khóa">
-              🔒 {m.label}
+              🔒 {m.icon && <span className="mr-1">{m.icon}</span>}{m.label}
             </span>
           );
         const external = m.href.startsWith("http");
-        return external ? (
+        return external || m.newTab ? (
           <a key={m.id} href={m.href} target="_blank" rel="noopener noreferrer" className={className(false)} onClick={onClick}>
-            {m.label}
+            {m.icon && <span className="mr-1.5">{m.icon}</span>}{m.label}
           </a>
         ) : (
           <Link key={m.id} href={m.href} className={className(active)} onClick={onClick}>
-            {m.label}
+            {m.icon && <span className="mr-1.5">{m.icon}</span>}{m.label}
             {liveDot && m.href === "/live" && <span className="absolute right-0.5 top-1 h-2 w-2 animate-pulse rounded-full bg-[#EF4444]" />}
           </Link>
         );
