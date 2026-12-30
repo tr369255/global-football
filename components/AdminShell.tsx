@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BadgeDollarSign, ExternalLink, LayoutDashboard, ListOrdered, Palette, Receipt, Settings, ShieldCheck, Swords, TicketCheck, Users, Wallet } from "lucide-react";
+import { BadgeDollarSign, ExternalLink, LayoutDashboard, ListOrdered, Receipt, Settings, ShieldCheck, Swords, TicketCheck, Users, Wallet } from "lucide-react";
 import LogoutButton from "@/components/LogoutButton";
 import { can, roleInfo, type StaffRole } from "@/lib/roles";
 
@@ -11,7 +11,6 @@ const ITEMS = [
   { href: "/admin/transactions", label: "Lịch sử giao dịch", icon: Receipt, perm: "members" },
   { href: "/admin/bets", label: "Duyệt vé cược (Đơn & Xiên)", icon: TicketCheck, perm: "members" },
   { href: "/admin/roles", label: "Vai trò & quyền hạn", icon: ShieldCheck, perm: "dashboard" },
-  { href: "/admin/giao-dien", label: "Quản lý giao diện", icon: Palette, perm: "dashboard" },
   { href: "/admin/menu", label: "Quản lý menu", icon: ListOrdered, perm: "dashboard" },
   { href: "/admin/system", label: "Cấu hình hệ thống", icon: Settings, perm: "dashboard" },
 ];

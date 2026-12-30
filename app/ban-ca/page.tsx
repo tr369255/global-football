@@ -20,7 +20,7 @@ export default function BanCaPage() {
       <Link href="/" className="ban-ca-home">
         ‹ Trang chủ
       </Link>
-      <iframe src="/games/ocean-arena/ocean-arena.html" title="Ocean Arena - Bắn Cá" allow="autoplay; fullscreen" allowFullScreen />
+      <iframe src="/games/ban-ca/index.html" title="Bắn Cá Siêu Thị 3D" allow="autoplay; fullscreen" allowFullScreen />
     </div>
   );
 }

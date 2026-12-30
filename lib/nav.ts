@@ -8,10 +8,6 @@ export interface NavItem {
   locked: boolean;
   hidden: boolean;
   builtin: boolean;
-  /** Emoji/biểu tượng hiển thị trước tên (tùy chọn) */
-  icon: string;
-  /** Mở trong tab mới (liên kết ngoài luôn mở tab mới) */
-  newTab: boolean;
 }
 
 /** Menu mặc định của trang công khai (dùng khi chưa có CSDL hoặc lần đầu khởi tạo). */
@@ -36,7 +32,7 @@ export const DEFAULT_NAV: { href: string; label: string }[] = [
   { href: "/search", label: "Tìm kiếm" },
 ];
 
-export const FALLBACK_NAV: NavItem[] = DEFAULT_NAV.map((n, i) => ({ id: -(i + 1), ...n, position: i, locked: false, hidden: false, builtin: true, icon: "", newTab: false }));
+export const FALLBACK_NAV: NavItem[] = DEFAULT_NAV.map((n, i) => ({ id: -(i + 1), ...n, position: i, locked: false, hidden: false, builtin: true }));
 
 let navReady = false;
 
@@ -59,8 +55,6 @@ export async function ensureNavTable(sql: Sql): Promise<void> {
       await sql`INSERT INTO gf_nav_items (label, href, position, builtin) VALUES (${n.label}, ${n.href}, ${i++}, TRUE)`;
     }
   }
-  await sql`ALTER TABLE gf_nav_items ADD COLUMN IF NOT EXISTS icon TEXT NOT NULL DEFAULT ''`;
-  await sql`ALTER TABLE gf_nav_items ADD COLUMN IF NOT EXISTS new_tab BOOLEAN NOT NULL DEFAULT FALSE`;
   await runNavMigrations(sql);
   navReady = true;
 }
@@ -95,8 +89,6 @@ export function mapNav(r: Record<string, unknown>): NavItem {
     locked: Boolean(r.locked),
     hidden: Boolean(r.hidden),
     builtin: Boolean(r.builtin),
-    icon: typeof r.icon === "string" ? r.icon : "",
-    newTab: Boolean(r.new_tab),
   };
 }
 
@@ -122,23 +114,4 @@ export function lockedFor(path: string, items: NavItem[]): NavItem | null {
     if (path === it.href || path.startsWith(it.href + "/")) return it;
   }
   return null;
-}
-
-/** Emoji/biểu tượng ngắn cho mục menu (bỏ ký tự HTML). */
-export function cleanNavIcon(v: unknown): string {
-  return typeof v === "string" ? v.replace(/[<>"'&`]/g, "").trim().slice(0, 8) : "";
-}
-
-/** Kiểm tra danh sách menu từ file nhập / bản lưu. */
-export function normalizeNavList(v: unknown): { label: string; href: string; position: number; locked: boolean; hidden: boolean; builtin: boolean; icon: string; newTab: boolean }[] {
-  if (!Array.isArray(v)) return [];
-  const out = [];
-  for (const it of v.slice(0, 100)) {
-    const o = (it && typeof it === "object" ? it : {}) as Record<string, unknown>;
-    const label = typeof o.label === "string" ? o.label.trim().slice(0, 40) : "";
-    const href = cleanHref(o.href);
-    if (!label || !href) continue;
-    out.push({ label, href, position: out.length, locked: o.locked === true, hidden: o.hidden === true, builtin: o.builtin === true, icon: cleanNavIcon(o.icon), newTab: o.newTab === true });
-  }
-  return out;
 }
