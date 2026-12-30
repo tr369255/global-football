@@ -8,20 +8,23 @@ import { NavLinks, isGame } from "@/components/NavProvider";
 import { usePredict } from "@/components/predict/PredictProvider";
 import { fmt } from "@/lib/predict-data";
 import { ViewToggles } from "@/components/UiPrefs";
+import { BrandLogo, BrandName } from "@/components/site/Brand";
+import { useSite } from "@/components/site/SiteConfigProvider";
 
 export default function HomeHeader({ query, setQuery }: { query: string; setQuery: (q: string) => void }) {
   const { user, points } = usePredict();
   const [search, setSearch] = useState(false);
   const [menu, setMenu] = useState(false);
+  const showToggles = useSite().settings.header.showViewToggles;
   return (
     <header className="sticky top-0 z-40 border-b border-[#1E293B] bg-[#0B0F19]/95 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3">
         <Link href="/" className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-xl">⚽</span>
-          <span className="leading-none"><span className="block text-sm font-black tracking-tight">GLOBAL</span><span className="block text-xs font-black text-[#10B981]">FOOTBALL</span></span>
+          <BrandLogo />
+          <BrandName stacked />
         </Link>
         <div className="ml-auto flex items-center gap-1.5">
-          <ViewToggles />
+          {showToggles && <ViewToggles />}
           {user ? (
             <span title="Điểm ảo miễn phí – không nạp, không rút, không quy đổi" className="flex h-9 items-center gap-1.5 rounded-full border border-[#1E293B] bg-[#131A2A] px-3 text-sm">
               <Coins size={16} className="text-amber-400" /><b className="tabular-nums">{fmt(points)}</b><span className="text-xs text-slate-400">điểm</span>

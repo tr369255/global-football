@@ -1,6 +1,7 @@
 import SiteHeader from "@/components/predict/SiteHeader";
 import LiveTicker from "@/components/predict/LiveTicker";
 import VisitTracker from "@/components/VisitTracker";
+import { PathBlocks, ShellFooter } from "@/components/site/PathBlocks";
 
 export const NAV = [
   { href: "/", label: "Trang chủ" },
@@ -26,6 +27,7 @@ export default function PublicShell({ title, subtitle, children }: { active?: st
       <SiteHeader />
       <LiveTicker />
       <div className="mx-auto max-w-7xl px-4 py-8">
+        <PathBlocks zone="top" />
         {title && (
           <div className="mb-6">
             <h1 className="text-3xl font-black">{title}</h1>
@@ -33,10 +35,9 @@ export default function PublicShell({ title, subtitle, children }: { active?: st
           </div>
         )}
         {children}
+        <PathBlocks zone="bottom" />
       </div>
-      <footer className="border-t border-white/10 py-6 text-center text-xs text-slate-500">
-        © 2026 GLOBAL FOOTBALL • Dữ liệu minh họa
-      </footer>
+      <ShellFooter />
     </main>
   );
 }
