@@ -4,11 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/discover-routes.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "routes:discover": "node scripts/discover-routes.mjs"
+    "lint": "eslint"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",

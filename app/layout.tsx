@@ -4,10 +4,6 @@ import UiPrefsProvider, { UI_PREFS_SCRIPT } from "@/components/UiPrefs";
 import BetSlip from "@/components/predict/BetSlip";
 import BottomNav from "@/components/home/BottomNav";
 import NavProvider, { NavGate } from "@/components/NavProvider";
-import SiteConfigProvider from "@/components/site/SiteConfigProvider";
-import SiteStyle from "@/components/site/SiteStyle";
-import { AnnouncementBar, ParticleLayer } from "@/components/site/SiteChrome";
-import { getSiteConfig } from "@/lib/site-server";
 import "./globals.css";
 
 // Luôn hiển thị giao diện máy tính (rộng 1280px); điện thoại tự thu nhỏ cho vừa màn hình và vẫn phóng to được.
@@ -17,22 +13,12 @@ export const viewport: Viewport = {
   userScalable: true,
 };
 
-// Tiêu đề, mô tả, favicon do Admin chỉnh ở Quản lý giao diện › Cài đặt chung.
-export async function generateMetadata(): Promise<Metadata> {
-  const { brand } = (await getSiteConfig()).settings;
-  const fav = brand.faviconEmoji
-    ? `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">${brand.faviconEmoji}</text></svg>`)}`
-    : null;
-  return {
-    title: brand.metaTitle,
-    description: brand.metaDescription,
-    ...(fav ? { icons: { icon: fav } } : {}),
-  };
-}
+export const metadata: Metadata = {
+  title: "GLOBAL FOOTBALL",
+  description: "Tỷ số, lịch thi đấu và tin tức bóng đá quốc tế",
+};
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  // Cấu hình giao diện từ CSDL (có bộ nhớ đệm; lỗi/không có CSDL → mặc định an toàn).
-  const site = await getSiteConfig();
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="vi"
@@ -43,24 +29,19 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: UI_PREFS_SCRIPT }} />
-        <SiteStyle settings={site.settings} />
       </head>
       <body className="min-h-full flex flex-col pb-28">
-        <SiteConfigProvider value={site}>
-          <UiPrefsProvider>
-            <PredictProvider>
-              <NavProvider>
-                <div className="gf-frame flex min-h-full flex-1 flex-col">
-                  <AnnouncementBar />
-                  <NavGate>{children}</NavGate>
-                  <BetSlip />
-                  <BottomNav />
-                  <ParticleLayer />
-                </div>
-              </NavProvider>
-            </PredictProvider>
-          </UiPrefsProvider>
-        </SiteConfigProvider>
+        <UiPrefsProvider>
+          <PredictProvider>
+            <NavProvider>
+              <div className="gf-frame flex min-h-full flex-1 flex-col">
+                <NavGate>{children}</NavGate>
+                <BetSlip />
+                <BottomNav />
+              </div>
+            </NavProvider>
+          </PredictProvider>
+        </UiPrefsProvider>
       </body>
     </html>
   );

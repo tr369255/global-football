@@ -8,7 +8,6 @@ import AuthButtons from "@/components/AuthButtons";
 import { NavLinks, isGame } from "@/components/NavProvider";
 import { usePredict } from "./PredictProvider";
 import { fmt } from "@/lib/predict-data";
-import { BrandLogo, BrandName } from "@/components/site/Brand";
 
 // Menu do Admin quản lý tại /admin/menu (lib/nav.ts).
 export default function SiteHeader() {
@@ -16,7 +15,6 @@ export default function SiteHeader() {
   const [open, setOpen] = useState(false);
   const path = usePathname() || "/";
   const boxRef = useRef<HTMLDivElement>(null);
-  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setOpen(false), [path]);
   useEffect(() => {
     if (!open) return;
@@ -28,9 +26,8 @@ export default function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-[#1E293B] bg-[#0B111E]/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="flex items-center gap-4">
-          <Link href="/" className="flex items-center gap-2 text-xl font-black tracking-tight">
-            <BrandLogo imageOnly size={32} />
-            <span><BrandName /></span>
+          <Link href="/" className="text-xl font-black tracking-tight">
+            <span className="text-[#00C853]">GLOBAL</span> FOOTBALL
           </Link>
           {user && (
             <div title="Điểm dự đoán miễn phí, không quy đổi ra tiền" className="flex items-center gap-2 rounded-lg border border-[#1E293B] bg-[#131C2E] px-3 py-1.5 text-sm">
