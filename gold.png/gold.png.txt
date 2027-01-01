@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bắn Cá Kho Báu Aztec - Game Điểm Ảo</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; font-family:'Segoe UI',Tahoma,sans-serif; }
+  body {
+    background: radial-gradient(ellipse at 50% 0%, #0a4a6e 0%, #062a44 45%, #02121f 100%);
+    display:flex; align-items:center; justify-content:center;
+    color:#fff; user-select:none;
+  }
+  #app {
+    position:relative; width:100%; max-width:460px; height:100vh; max-height:900px;
+    background: linear-gradient(180deg,#0a3a5e 0%,#062a44 50%,#02121f 100%);
+    border:3px solid #b45309; border-radius:18px; overflow:hidden;
+    box-shadow:0 0 40px rgba(0,0,0,.8), inset 0 0 60px rgba(0,0,0,.5);
+    display:flex; flex-direction:column;
+  }
+  /* ==== HEADER ==== */
+  #header {
+    position:relative; padding:8px; text-align:center; flex-shrink:0;
+    background: linear-gradient(180deg,#3b2410 0%,#2a1808 100%);
+    border-bottom:2px solid #ffd700;
+    box-shadow:0 4px 12px rgba(0,0,0,.7);
+  }
+  #title {
+    display:inline-block; padding:3px 20px; font-weight:900; font-size:15px; letter-spacing:1px;
+    background: linear-gradient(180deg,#ffd700,#b45309);
+    color:#2a1808; border-radius:16px; border:2px solid #fff5c0;
+    text-shadow:0 1px 0 rgba(255,255,255,.5);
+    box-shadow:0 0 14px rgba(255,215,0,.6);
+  }
+  /* ==== CANVAS ==== */
+  #canvasWrap {
+    position:relative; flex:1; margin:6px;
+    border:2px solid #b45309; border-radius:12px;
+    overflow:hidden; min-height:0;
+    background: radial-gradient(ellipse at 50% 100%, #0d4a6e 0%, #04243a 60%, #02121f 100%);
+  }
+  #gameCanvas { display:block; width:100%; height:100%; touch-action:none; }
+  /* Hiệu ứng ánh sáng nước */
+  #canvasWrap::before {
+    content:''; position:absolute; inset:0; pointer-events:none; z-index:1;
+    background: radial-gradient(ellipse at 50% 0%, rgba(120,200,255,.15), transparent 60%);
+  }
+  /* ==== TOP STATS ==== */
+  #topStats {
+    position:absolute; top:8px; left:8px; right:8px; z-index:5;
+    display:flex; justify-content:space-between; pointer-events:none;
+  }
+  .stat-pill {
+    background:rgba(15,10,25,.82); border:1px solid #ffd700; border-radius:14px;
+    padding:3px 12px; font-size:11px; font-weight:700; color:#ffe58a;
+    backdrop-filter:blur(3px);
+  }
+  .stat-pill b { color:#ffd700; font-size:13px; }
+  /* ==== COMBO ==== */
+  #combo {
+    position:absolute; top:44px; left:50%; transform:translateX(-50%) scale(0);
+    z-index:6; font-size:22px; font-weight:900; letter-spacing:1px;
+    background:linear-gradient(180deg,#fff5c0,#ffd700,#b45309);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    text-shadow:0 0 20px rgba(255,215,0,.9);
+    pointer-events:none; transition:transform .25s cubic-bezier(.34,1.56,.64,1);
+  }
+  #combo.show { transform:translateX(-50%) scale(1); }
+  /* ==== BOTTOM CONTROLS ==== */
+  #controls {
+    flex-shrink:0; padding:8px 10px 10px; display:flex; flex-direction:column; gap:6px;
+  }
+  #levelRow {
+    display:flex; align-items:center; gap:6px; justify-content:center;
+  }
+  .lv-btn {
+    width:36px; height:36px; border-radius:50%; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    font-size:16px; font-weight:900; color:#fff;
+    background:radial-gradient(circle at 35% 30%,#4b6b57,#1c2e22);
+    border:2px solid #ffd700;
+    box-shadow:0 3px 6px rgba(0,0,0,.6), inset 0 -3px 5px rgba(0,0,0,.4);
+    transition:.15s;
+  }
+  .lv-btn:active { transform:translateY(2px) scale(.95); }
+  #lvDisplay {
+    min-width:110px; text-align:center; padding:6px 14px;
+    background:linear-gradient(180deg,#2a1c10,#150d06);
+    border:2px solid #ffd700; border-radius:10px;
+    font-weight:900; font-size:14px; color:#ffd700;
+    text-shadow:0 0 8px rgba(255,215,0,.6);
+  }
+  #lvDisplay small { display:block; font-size:9px; color:#c9a86a; font-weight:700; letter-spacing:1px; }
+  #autoRow { display:flex; gap:6px; justify-content:center; }
+  .auto-btn {
+    padding:6px 16px; border-radius:18px; cursor:pointer;
+    font-weight:900; font-size:12px; color:#fff;
+    text-shadow:0 1px 2px #000;
+    background:linear-gradient(180deg,#22c55e,#0e7a3d);
+    border:2px solid #ffd700;
+    box-shadow:0 0 10px rgba(34,197,94,.6), inset 0 -2px 4px rgba(0,0,0,.4);
+    transition:.15s;
+  }
+  .auto-btn:active { transform:translateY(2px); }
+  .auto-btn.active { background:linear-gradient(180deg,#ffd700,#b45309); color:#2a1808; }
+  /* ==== MODAL ==== */
+  .modal {
+    position:absolute; inset:0; z-index:100; display:none;
+    align-items:center; justify-content:center; padding:16px;
+    background:rgba(0,0,0,.8); backdrop-filter:blur(3px);
+  }
+  .modal.show { display:flex; animation:fadeIn .2s; }
+  @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+  .modal-box {
+    width:100%; max-width:380px; max-height:80%; overflow-y:auto;
+    background:linear-gradient(180deg,#0a4a6e,#04243a);
+    border:2px solid #ffd700; border-radius:14px; padding:16px;
+    box-shadow:0 0 40px rgba(0,0,0,.9);
+  }
+  .modal-box h3 { color:#ffd700; font-size:16px; margin-bottom:10px; text-align:center; letter-spacing:1px; }
+  .modal-box p, .modal-box li { font-size:12px; line-height:1.6; color:#e8d9a8; }
+  .modal-box ul { padding-left:18px; margin:6px 0; }
+  .fish-row { display:flex; align-items:center; gap:10px; padding:6px 0; border-bottom:1px dashed rgba(255,215,0,.2); }
+  .fish-row .ico { font-size:24px; width:34px; text-align:center; }
+  .fish-row .name { flex:1; font-size:12px; color:#fff; }
+  .fish-row .pts { font-size:13px; font-weight:900; color:#ffd700; }
+  .close-x {
+    float:right; width:26px; height:26px; border-radius:50%; cursor:pointer;
+    background:#b45309; border:1px solid #ffd700; color:#fff; font-weight:900;
+    display:flex; align-items:center; justify-content:center;
+  }
+  /* ==== TOAST ==== */
+  #toast {
+    position:absolute; top:80px; left:50%; transform:translateX(-50%) translateY(-20px);
+    z-index:150; background:rgba(15,10,25,.95); border:1px solid #ffd700;
+    padding:8px 18px; border-radius:20px; font-size:12px; font-weight:700; color:#ffe58a;
+    opacity:0; pointer-events:none; transition:.3s; white-space:nowrap;
+  }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  /* ==== HINT ==== */
+  #hint {
+    position:absolute; bottom:8px; left:50%; transform:translateX(-50%);
+    z-index:4; font-size:10px; color:#b17910; background:rgba(15,10,25,.7);
+    padding:4px 12px; border-radius:12px; pointer-events:none;
+    animation:blink 2s infinite;
+  }
+  @keyframes blink { 50%{opacity:.4;} }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <div id="header">
+    <div id="title">🐟 BẮN CÁ KHO BÁU AZTEC</div>
+  </div>
+
+  <!-- CANVAS -->
+  <div id="canvasWrap">
+    <canvas id="gameCanvas"></canvas>
+    <div id="topStats">
+      <div class="stat-pill">ĐIỂM <b id="scoreVal">10,000</b></div>
+      <div class="stat-pill">TRÚNG <b id="earnVal">0</b></div>
+    </div>
+    <div id="combo"></div>
+    <div id="hint">Chạm vào màn hình để bắn cá</div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div id="controls">
+    <div id="levelRow">
+      <button class="lv-btn" id="lvMinus">−</button>
+      <div id="lvDisplay"><small>ĐẠN</small>LV 1 <span id="costTxt">· 10đ</span></div>
+      <button class="lv-btn" id="lvPlus">+</button>
+    </div>
+    <div id="autoRow">
+      <button class="auto-btn" id="autoBtn">🤖 TỰ ĐỘNG</button>
+      <button class="auto-btn" id="menuBtn">☰ BẢNG CÁ</button>
+      <button class="auto-btn" id="soundBtn">🔊</button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast"></div>
+
+  <!-- MODAL: FISH TABLE -->
+  <div class="modal" id="modal-fish"><div class="modal-box">
+    <span class="close-x" data-close>✕</span>
+    <h3>🐟 BẢNG ĐIỂM CÁ</h3>
+    <div class="fish-row"><span class="ico">🐠</span><span class="name">Cá Nhỏ (xanh)</span><span class="pts">×1</span></div>
+    <div class="fish-row"><span class="ico">🐟</span><span class="name">Cá Vừa (cam)</span><span class="pts">×2</span></div>
+    <div class="fish-row"><span class="ico">🐡</span><span class="name">Cá Nóc</span><span class="pts">×3</span></div>
+    <div class="fish-row"><span class="ico">🦈</span><span class="name">Cá Mập</span><span class="pts">×5</span></div>
+    <div class="fish-row"><span class="ico">🐙</span><span class="name">Bạch Tuộc</span><span class="pts">×8</span></div>
+    <div class="fish-row"><span class="ico">🐢</span><span class="name">Rùa Vàng</span><span class="pts">×15</span></div>
+    <div class="fish-row"><span class="ico">🐉</span><span class="name">Rồng Aztec (hiếm)</span><span class="pts">×50</span></div>
+    <p style="margin-top:10px;color:#c9a86a;">Bắn trúng nhiều phát để hạ cá. Cá càng lớn càng nhiều máu. Nhấn giữ để bắn liên tục.</p>
+  </div></div>
+
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  // ============ CẤU HÌNH ============
+  const LEVELS = [
+    { lv:1, cost:10,  dmg:1,  name:'Súng Gỗ' },
+    { lv:2, cost:25,  dmg:2,  name:'Súng Đồng' },
+    { lv:3, cost:50,  dmg:3,  name:'Súng Bạc' },
+    { lv:4, cost:100, dmg:5,  name:'Súng Lửa' },
+    { lv:5, cost:500, dmg:8,  name:'Súng Aztec' }
+  ];
+
+  const FISH_TYPES = [
+    { key:'small',  emoji:'🐠', color:'#4fc3f7', size:80, hp:50,  pts:1,  speed:1.4, weight:40 },
+    { key:'medium', emoji:'🐟', color:'#ff9800', size:80, hp:50,  pts:2,  speed:1.1, weight:28 },
+    { key:'puffer', emoji:'🐡', color:'#e91e63', size:80, hp:50,  pts:3,  speed:0.9, weight:15 },
+    { key:'shark',  emoji:'🦈', color:'#9e9e9e', size:80, hp:50, pts:5,  speed:0.8, weight:9 },
+    { key:'octopus',emoji:'🐙', color:'#ba68c8', size:80, hp:50, pts:8,  speed:0.6, weight:5 },
+    { key:'turtle', emoji:'🐢', color:'#ffd700', size:80, hp:50, pts:15, speed:0.5, weight:2 },
+    { key:'dragon', emoji:'🐉', color:'#ff5722', size:80, hp:50, pts:50, speed:0.4, weight:1 }
+  ];
+
+  // ============ TRẠNG THÁI ============
+  const state = {
+    score: 10000,
+    earned: 0,
+    levelIndex: 0,
+    soundOn: true,
+    auto: false,
+    combo: 0,
+    comboTimer: 0,
+    fishes: [],
+    bullets: [],
+    effects: [],
+    lastSpawn: 0,
+    lastAutoShot: 0,
+    mouseDown: false,
+    mouseX: 0,
+    mouseY: 0
+  };
+
+  // ============ DOM ============
+  const $ = id => document.getElementById(id);
+  const canvas = $('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const canvasWrap = $('canvasWrap');
+  const scoreVal = $('scoreVal');
+  const earnVal = $('earnVal');
+  const comboEl = $('combo');
+  const toastEl = $('toast');
+  const lvDisplay = $('lvDisplay');
+
+  let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize(){
+    const rect = canvasWrap.getBoundingClientRect();
+    W = rect.width; H = rect.height;
+    canvas.width = W * DPR;
+    canvas.height = H * DPR;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  // ============ ÂM THANH ============
+  let audioCtx = null;
+  function initAudio(){
+    if(!audioCtx){
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){}
+    }
+  }
+  function beep(freq, dur, type, vol){
+    if(!state.soundOn || !audioCtx) return;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type || 'square';
+    o.frequency.value = freq;
+    g.gain.value = vol || 0.06;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    o.stop(audioCtx.currentTime + dur);
+  }
+  function sfxShoot(){ beep(880, 0.05, 'square', 0.04); }
+  function sfxHit(){ beep(330, 0.06, 'triangle', 0.05); }
+  function sfxKill(){ 
+    [523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,0.1,'triangle',0.08), i*50));
+  }
+  function sfxBig(){ 
+    [523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>beep(f,0.15,'triangle',0.1), i*70));
+  }
+  function sfxLose(){ beep(180, 0.1, 'sine', 0.04); }
+
+  // ============ TIỆN ÍCH ============
+  function rnd(a,b){ return a + Math.random()*(b-a); }
+  function fmt(n){ return Math.round(n).toLocaleString('en-US'); }
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastEl._t);
+    toastEl._t = setTimeout(()=>toastEl.classList.remove('show'), 1600);
+  }
+  function pickFishType(){
+    const total = FISH_TYPES.reduce((a,f)=>a+f.weight, 0);
+    let r = Math.random() * total;
+    for(const f of FISH_TYPES){
+      r -= f.weight;
+      if(r <= 0) return f;
+    }
+    return FISH_TYPES[0];
+  }
+
+  // ============ CÁ ============
+  function spawnFish(){
+    const t = pickFishType();
+    const fromLeft = Math.random() < 0.5;
+    const y = rnd(60, H - 80);
+    const dir = fromLeft ? 1 : -1;
+    const fish = {
+      type: t,
+      x: fromLeft ? -t.size : W + t.size,
+      y: y,
+      vx: dir * t.speed * rnd(0.8, 1.4),
+      vy: rnd(-0.3, 0.3),
+      size: t.size,
+      hp: t.hp,
+      maxHp: t.hp,
+      wobble: Math.random() * Math.PI * 2,
+      wobbleSpeed: rnd(0.02, 0.05),
+      hitFlash: 0,
+      alive: true,
+      dying: 0
+    };
+    state.fishes.push(fish);
+  }
+
+  // ============ BẮN ============
+  function shoot(targetX, targetY){
+    const lv = LEVELS[state.levelIndex];
+    if(state.score < lv.cost){
+      if(state.auto){ state.auto = false; $('autoBtn').classList.remove('active'); }
+      toast('Không đủ điểm!');
+      return;
+    }
+    state.score -= lv.cost;
+    scoreVal.textContent = fmt(state.score);
+    const gunX = W / 2;
+    const gunY = H - 20;
+    const dx = targetX - gunX;
+    const dy = targetY - gunY;
+    const dist = Math.hypot(dx, dy);
+    const speed = 12;
+    const bullet = {
+      x: gunX, y: gunY,
+      vx: dx / dist * speed,
+      vy: dy / dist * speed,
+      dmg: lv.dmg,
+      alive: true,
+      trail: []
+    };
+    state.bullets.push(bullet);
+    sfxShoot();
+  }
+
+  // ============ VA CHẠM ============
+  function checkCollisions(){
+    for(const b of state.bullets){
+      if(!b.alive) continue;
+      for(const f of state.fishes){
+        if(!f.alive) continue;
+        const dist = Math.hypot(b.x - f.x, b.y - f.y);
+        if(dist < f.size * 0.6){
+          b.alive = false;
+          f.hp -= b.dmg;
+          f.hitFlash = 0.15;
+          sfxHit();
+          // Hiệu ứng nổ nhỏ
+          state.effects.push({ x:b.x, y:b.y, r:4, maxR:14, color:'#fff', life:0.25, age:0 });
+          if(f.hp <= 0){
+            killFish(f);
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  function killFish(f){
+    f.alive = false;
+    f.dying = 0.4;
+    // Tính điểm
+    const lv = LEVELS[state.levelIndex];
+    let pts = f.type.pts * lv.cost;
+    // Combo bonus
+    state.combo++;
+    state.comboTimer = 2.5;
+    const comboMult = 1 + Math.min(state.combo, 20) * 0.1;
+    pts = Math.round(pts * comboMult);
+    state.score += pts;
+    state.earned += pts;
+    scoreVal.textContent = fmt(state.score);
+    earnVal.textContent = fmt(state.earned);
+
+    // Hiệu ứng nổ lớn
+    for(let i=0;i<14;i++){
+      const ang = Math.random() * Math.PI * 2;
+      const spd = rnd(1, 4);
+      state.effects.push({
+        x: f.x, y: f.y,
+        vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd,
+        r: rnd(2,5), color: f.type.color,
+        life: 0.6, age: 0
+      });
+    }
+    // Điểm bay lên
+    state.effects.push({
+      x: f.x, y: f.y, text: '+' + fmt(pts),
+      life: 1.0, age: 0, color:'#ffd700', isText:true, vy:-1.5
+    });
+
+    if(f.type.key === 'dragon' || f.type.key === 'turtle'){
+      sfxBig();
+      toast(`🎉 Hạ ${f.type.emoji} +${fmt(pts)} điểm!`);
+    } else {
+      sfxKill();
+    }
+
+    // Hiển thị combo
+    if(state.combo >= 3){
+      comboEl.textContent = `COMBO ×${state.combo}`;
+      comboEl.classList.add('show');
+    }
+  }
+
+  // ============ VẼ ============
+  function drawBackground(){
+    // Gradient đại dương
+    const grad = ctx.createRadialGradient(W/2, H, 20, W/2, H, H*1.2);
+    grad.addColorStop(0, 'rgba(80,180,230,0.35)');
+    grad.addColorStop(0.5, 'rgba(10,80,120,0.15)');
+    grad.addColorStop(1, 'rgba(2,18,31,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Tia sáng nước
+    ctx.save();
+    ctx.globalAlpha = 0.08;
+    for(let i=0;i<5;i++){
+      const x = (W / 5) * i + Math.sin(Date.now()/2000 + i) * 20;
+      ctx.fillStyle = '#a0e0ff';
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + 40, 0);
+      ctx.lineTo(x + 15, H);
+      ctx.lineTo(x - 15, H);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Bong bóng nước
+    ctx.save();
+    ctx.globalAlpha = 0.3;
+    for(let i=0;i<12;i++){
+      const bx = ((i * 47 + Date.now()/30) % W);
+      const by = H - ((i * 83 + Date.now()/15) % H);
+      const r = 3 + (i % 3);
+      ctx.strokeStyle = '#a0e0ff';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(bx, by, r, 0, Math.PI*2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Súng ở đáy
+    const gunX = W/2, gunY = H - 10;
+    ctx.save();
+    ctx.translate(gunX, gunY);
+    // Vẽ bệ súng
+    ctx.fillStyle = '#3b2410';
+    ctx.strokeStyle = '#ffd700';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 28, Math.PI, 0);
+    ctx.fill();
+    ctx.stroke();
+    // Nòng súng hướng tới chuột
+    const ang = Math.atan2(state.mouseY - gunY, state.mouseX - gunX);
+    ctx.rotate(ang + Math.PI/2);
+    ctx.fillStyle = '#5a3a20';
+    ctx.fillRect(-6, -48, 12, 40);
+    ctx.strokeStyle = '#ffd700';
+    ctx.strokeRect(-6, -48, 12, 40);
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath();
+    ctx.arc(0, -48, 6, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawFish(f){
+    ctx.save();
+    ctx.translate(f.x, f.y);
+
+    // Hit flash
+    if(f.hitFlash > 0){
+      ctx.globalAlpha = 0.6;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(0, 0, f.size * 0.6, 0, Math.PI*2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // Bóng cá
+    ctx.globalAlpha = 0.25;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(0, f.size * 0.4, f.size * 0.5, f.size * 0.15, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Vẽ emoji cá (xoay theo hướng bơi)
+    const dir = f.vx >= 0 ? 1 : -1;
+    ctx.scale(dir, 1);
+    // Wobble
+    const wob = Math.sin(f.wobble) * 0.1;
+    ctx.rotate(wob * dir);
+    ctx.font = (f.size * 1.6) + 'px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(f.type.emoji, 0, 0);
+    ctx.restore();
+
+    // Thanh máu (chỉ hiện khi đã bị bắn)
+    if(f.hp < f.maxHp){
+      ctx.save();
+      const barW = f.size * 0.8;
+      const barH = 4;
+      const bx = f.x - barW/2;
+      const by = f.y - f.size * 0.7;
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(bx, by, barW, barH);
+      ctx.fillStyle = f.hp/f.maxHp > 0.5 ? '#22c55e' : f.hp/f.maxHp > 0.25 ? '#ffd700' : '#ef4444';
+      ctx.fillRect(bx, by, barW * (f.hp/f.maxHp), barH);
+      ctx.restore();
+    }
+  }
+
+  function drawBullet(b){
+    ctx.save();
+    // Trail
+    ctx.strokeStyle = 'rgba(255,215,0,0.5)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    const len = 12;
+    const nx = b.x - b.vx * 0.8;
+    const ny = b.y - b.vy * 0.8;
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(nx, ny);
+    ctx.stroke();
+
+    // Đạn
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 4, 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawEffect(e){
+    const p = e.age / e.life;
+    ctx.save();
+    if(e.isText){
+      ctx.globalAlpha = 1 - p;
+      ctx.fillStyle = e.color;
+      ctx.font = 'bold 16px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(e.text, e.x, e.y + e.vy * e.age * 60);
+    } else {
+      ctx.globalAlpha = 1 - p;
+      ctx.fillStyle = e.color;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.r * (1 - p*0.5), 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // ============ CẬP NHẬT ============
+  function update(dt){
+    // Spawn cá
+    state.lastSpawn += dt;
+    const spawnInterval = Math.max(0.35, 1.2 - state.score / 50000);
+    if(state.lastSpawn > spawnInterval && state.fishes.length < 18){
+      state.lastSpawn = 0;
+      spawnFish();
+      // Đôi khi spawn 2-3 con cùng lúc
+      if(Math.random() < 0.3) spawnFish();
+    }
+
+    // Cập nhật cá
+    for(const f of state.fishes){
+      if(f.dying > 0){
+        f.dying -= dt;
+        f.hitFlash = 0.1;
+        continue;
+      }
+      f.x += f.vx * dt * 60;
+      f.y += f.vy * dt * 60;
+      f.wobble += f.wobbleSpeed * dt * 60;
+      if(f.hitFlash > 0) f.hitFlash -= dt;
+      // Ra khỏi màn hình
+      if((f.vx > 0 && f.x > W + f.size*2) || (f.vx < 0 && f.x < -f.size*2)){
+        f.alive = false;
+      }
+    }
+    // Dọn cá chết
+    state.fishes = state.fishes.filter(f => f.alive || f.dying > 0);
+    state.fishes = state.fishes.filter(f => {
+      if(f.dying <= 0 && !f.alive) return false;
+      return true;
+    });
+
+    // Cập nhật đạn
+    for(const b of state.bullets){
+      if(!b.alive) continue;
+      b.x += b.vx * dt * 60;
+      b.y += b.vy * dt * 60;
+      // Ra khỏi màn hình
+      if(b.x < -10 || b.x > W + 10 || b.y < -10 || b.y > H + 10){
+        b.alive = false;
+      }
+    }
+    state.bullets = state.bullets.filter(b => b.alive);
+
+    // Va chạm
+    checkCollisions();
+
+    // Hiệu ứng
+    for(const e of state.effects){
+      e.age += dt;
+      if(e.vx) e.x += e.vx * dt * 60;
+      if(e.vy) e.y += e.vy * dt * 60;
+    }
+    state.effects = state.effects.filter(e => e.age < e.life);
+
+    // Combo timer
+    if(state.comboTimer > 0){
+      state.comboTimer -= dt;
+      if(state.comboTimer <= 0){
+        state.combo = 0;
+        comboEl.classList.remove('show');
+      }
+    }
+
+    // Auto shot
+    if(state.auto && state.mouseDown === false){
+      state.lastAutoShot += dt;
+      if(state.lastAutoShot > 0.3){
+        state.lastAutoShot = 0;
+        // Bắn vào con cá gần nhất hoặc random
+        let target = null;
+        if(state.fishes.length > 0){
+          // Ưu tiên cá to (ít máu)
+          const sorted = state.fishes.filter(f=>f.alive && f.dying<=0).sort((a,b)=>{
+            return (a.maxHp/a.hp) - (b.maxHp/b.hp);
+          });
+          target = sorted[0];
+        }
+        if(target){
+          shoot(target.x, target.y);
+        } else {
+          shoot(rnd(50, W-50), rnd(50, H*0.6));
+        }
+      }
+    }
+  }
+
+  function render(){
+    ctx.clearRect(0, 0, W, H);
+    drawBackground();
+    // Vẽ cá (con to vẽ trước để con nhỏ nổi lên trên)
+    const sorted = [...state.fishes].sort((a,b)=> b.size - a.size);
+    for(const f of sorted) drawFish(f);
+    for(const b of state.bullets) drawBullet(b);
+    for(const e of state.effects) drawEffect(e);
+
+    // Vẽ đường ngắm
+    if(state.mouseDown || state.auto){
+      const gunX = W/2, gunY = H - 10;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,215,0,0.3)';
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.moveTo(gunX, gunY);
+      ctx.lineTo(state.mouseX, state.mouseY);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // ============ GAME LOOP ============
+  let lastTime = 0;
+  function loop(now){
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // ============ SỰ KIỆN ============
+  function getPos(e){
+    const rect = canvas.getBoundingClientRect();
+    let cx, cy;
+    if(e.touches && e.touches[0]){
+      cx = e.touches[0].clientX;
+      cy = e.touches[0].clientY;
+    } else if(e.changedTouches && e.changedTouches[0]){
+      cx = e.changedTouches[0].clientX;
+      cy = e.changedTouches[0].clientY;
+    } else {
+      cx = e.clientX; cy = e.clientY;
+    }
+    return { x: cx - rect.left, y: cy - rect.top };
+  }
+
+  canvas.addEventListener('pointerdown', e=>{
+    e.preventDefault();
+    initAudio();
+    const p = getPos(e);
+    state.mouseX = p.x; state.mouseY = p.y;
+    state.mouseDown = true;
+    state.auto = false;
+    $('autoBtn').classList.remove('active');
+    shoot(p.x, p.y);
+  });
+  canvas.addEventListener('pointermove', e=>{
+    const p = getPos(e);
+    state.mouseX = p.x; state.mouseY = p.y;
+  });
+  canvas.addEventListener('pointerup', ()=>{ state.mouseDown = false; });
+  canvas.addEventListener('pointerleave', ()=>{ state.mouseDown = false; });
+
+  // Bắn liên tục khi giữ chuột
+  let holdTimer = 0;
+  setInterval(()=>{
+    if(state.mouseDown){
+      holdTimer++;
+      if(holdTimer >= 5){ // ~250ms
+        holdTimer = 0;
+        shoot(state.mouseX, state.mouseY);
+      }
+    } else {
+      holdTimer = 0;
+    }
+  }, 50);
+
+  // ============ ĐIỀU KHIỂN CẤP SÚNG ============
+  function updateLevelDisplay(){
+    const lv = LEVELS[state.levelIndex];
+    lvDisplay.innerHTML = `<small>${lv.name.toUpperCase()}</small>LV ${lv.lv} <span id="costTxt">· ${lv.cost}đ</span>`;
+  }
+  $('lvMinus').addEventListener('click', ()=>{
+    if(state.levelIndex > 0){
+      state.levelIndex--;
+      updateLevelDisplay();
+      beep(400, 0.05, 'square', 0.05);
+    }
+  });
+  $('lvPlus').addEventListener('click', ()=>{
+    if(state.levelIndex < LEVELS.length - 1){
+      state.levelIndex++;
+      updateLevelDisplay();
+      beep(600, 0.05, 'square', 0.05);
+    }
+  });
+
+  // ============ AUTO ============
+  $('autoBtn').addEventListener('click', ()=>{
+    state.auto = !state.auto;
+    $('autoBtn').classList.toggle('active', state.auto);
+    beep(700, 0.05, 'square', 0.05);
+    if(state.auto) toast('🤖 Chế độ tự động bật');
+  });
+
+  // ============ MENU ============
+  $('menuBtn').addEventListener('click', ()=>{
+    $('modal-fish').classList.add('show');
+    beep(500, 0.05, 'square', 0.05);
+  });
+  document.querySelectorAll('.modal').forEach(m=>{
+    m.addEventListener('click', e=>{
+      if(e.target === m || e.target.hasAttribute('data-close')){
+        m.classList.remove('show');
+        beep(400, 0.05, 'square', 0.05);
+      }
+    });
+  });
+
+  // ============ SOUND ============
+  $('soundBtn').addEventListener('click', ()=>{
+    state.soundOn = !state.soundOn;
+    $('soundBtn').textContent = state.soundOn ? '🔊' : '🔇';
+    beep(500, 0.05, 'square', 0.05);
+  });
+
+  // ============ RESIZE ============
+  window.addEventListener('resize', resize);
+  if(window.ResizeObserver){
+    new ResizeObserver(resize).observe(canvasWrap);
+  }
+
+  // ============ KHỞI TẠO ============
+  function init(){
+    resize();
+    updateLevelDisplay();
+    scoreVal.textContent = fmt(state.score);
+    earnVal.textContent = '0';
+    // Spawn vài con cá ban đầu
+    for(let i=0;i<5;i++) spawnFish();
+    requestAnimationFrame(loop);
+    document.addEventListener('touchstart', initAudio, {once:true});
+    document.addEventListener('click', initAudio, {once:true});
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

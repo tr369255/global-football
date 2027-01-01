@@ -62,6 +62,19 @@ export default async function AdminPage() {
             </p>
           </Link>
 
+          <Link
+            href="/meo-than-tai"
+            className="rounded-2xl border border-amber-400/30 bg-slate-900 p-6 transition hover:border-amber-400"
+          >
+            <div className="text-3xl">🐱</div>
+            <h3 className="mt-5 text-xl font-bold">
+              Mèo Thần Tài
+            </h3>
+            <p className="mt-2 text-sm text-slate-400">
+              Mở game quay may mắn 243 ways đã liên kết với GLOBAL SYSTEM.
+            </p>
+          </Link>
+
           <div className="rounded-2xl border border-white/10 bg-slate-900 p-6">
             <div className="text-3xl">👥</div>
             <h3 className="mt-5 text-xl font-bold">

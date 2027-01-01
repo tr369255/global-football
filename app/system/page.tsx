@@ -16,6 +16,15 @@ const projects = [
     connected: true,
   },
   {
+    name: "MÈO THẦN TÀI",
+    description: "Game quay may mắn 243 ways, vòng quay miễn phí và mua tính năng.",
+    category: "GIẢI TRÍ",
+    icon: "🐱",
+    status: "Đã kết nối",
+    href: "/meo-than-tai",
+    connected: true,
+  },
+  {
     name: "GLOBAL TOOLS",
     description: "Không gian công cụ AI và tiện ích sáng tạo.",
     category: "CÔNG NGHỆ AI",
@@ -80,12 +89,12 @@ export default async function SystemPage() {
         <div className="mb-8 grid gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-white/10 bg-slate-900 p-5">
             <p className="text-sm text-slate-400">Tổng số dự án</p>
-            <p className="mt-2 text-3xl font-black">03</p>
+            <p className="mt-2 text-3xl font-black">04</p>
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-slate-900 p-5">
             <p className="text-sm text-slate-400">Đã kết nối</p>
-            <p className="mt-2 text-3xl font-black text-emerald-400">01</p>
+            <p className="mt-2 text-3xl font-black text-emerald-400">02</p>
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-slate-900 p-5">
