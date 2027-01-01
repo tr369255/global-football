@@ -16,6 +16,10 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Customer support chat
+
+The floating support chat and `/admin/support` inbox store conversations in MongoDB. Configure `MONGODB_URI` with a MongoDB connection string and optionally `MONGODB_DB` (defaults to `global_football`) in the server environment before using the feature. Support inbox access is available to Super Admin, Admin, and Moderator roles.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
