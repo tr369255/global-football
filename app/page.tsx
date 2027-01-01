@@ -2,6 +2,7 @@ import type { Viewport } from "next";
 import Link from "next/link";
 import VisitTracker from "@/components/VisitTracker";
 import HomeClient from "@/components/home/HomeClient";
+import SupportChat from "@/components/support/SupportChat";
 
 // Trang chủ tối ưu cho điện thoại (mobile-first); máy tính mở rộng thành lưới 2–3 cột.
 export const viewport: Viewport = {
@@ -25,6 +26,7 @@ export default function Home() {
       <h1>GLOBAL FOOTBALL - Tỷ số, lịch thi đấu và tin tức bóng đá quốc tế</h1>
       <p>Theo dõi tỷ số bóng đá trực tuyến, lịch thi đấu đầy đủ và tin tức bóng đá quốc tế mới nhất mỗi ngày tại GLOBAL FOOTBALL.</p>
       <HomeClient />
+      <SupportChat />
 
       <section className="mx-auto mt-8 max-w-7xl px-3">
         <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-black uppercase tracking-wide">Tin tức bóng đá</h2><Link href="/news" className="text-xs font-bold text-[#10B981]">Xem tất cả</Link></div>
